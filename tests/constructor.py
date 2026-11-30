@@ -2310,6 +2310,37 @@ def _es_g_igual_h(documento: Mapping[str, Any]) -> bool:
     )
 
 
+def _con_columnas(cat: Categorias, orden: Sequence[str]) -> MatrizSintetica:
+    """Una matriz sin filas con las columnas de `orden`, sus listas y sus roles (de `cat`)."""
+    rol_de = dict(_ROLES_ANTES_DEL_BLOQUE + _ROLES_DESPUES_DEL_BLOQUE)
+    listas = {
+        _TIPO: cat.lista_tipos,
+        _FUENTE: cat.lista_fuentes,
+        _PRINCIPAL: cat.lista_intervenciones,
+        _SECUNDARIA: cat.lista_intervenciones,
+        _METODOLOGIA: cat.lista_metodologias,
+        _NIVEL: cat.lista_niveles,
+    }
+    matriz = MatrizSintetica()
+    for encabezado in orden:
+        if encabezado in cat.dimensiones:
+            matriz.agregar_columna(encabezado, rol="dimension", lista=("1", "0"))
+        elif encabezado in listas:
+            matriz.agregar_columna(
+                encabezado,
+                rol=rol_de[encabezado],
+                lista=listas[encabezado],
+                modo_lista=cat.modos[encabezado],
+            )
+        elif encabezado == ENCABEZADO_DELIMITADOR_INICIAL:
+            matriz.agregar_columna(encabezado, rol="delimitador_inicial")
+        elif encabezado == ENCABEZADO_DELIMITADOR_FINAL:
+            matriz.agregar_columna(encabezado, rol="delimitador_final")
+        else:
+            matriz.agregar_columna(encabezado, rol=rol_de.get(encabezado))
+    return matriz
+
+
 @st.composite
 def _armar_matriz(
     draw: st.DrawFn,
@@ -2362,31 +2393,7 @@ def _armar_matriz(
         f"Columna ajena {n}" for n in draw(st.lists(st.integers(1, 3), max_size=2, unique=True))
     ]
     orden = [*ajenas, *orden] if draw(st.booleans()) else [*orden, *ajenas]
-    listas = {
-        _TIPO: cat.lista_tipos,
-        _FUENTE: cat.lista_fuentes,
-        _PRINCIPAL: cat.lista_intervenciones,
-        _SECUNDARIA: cat.lista_intervenciones,
-        _METODOLOGIA: cat.lista_metodologias,
-        _NIVEL: cat.lista_niveles,
-    }
-    matriz = MatrizSintetica()
-    for encabezado in orden:
-        if encabezado in cat.dimensiones:
-            matriz.agregar_columna(encabezado, rol="dimension", lista=("1", "0"))
-        elif encabezado in listas:
-            matriz.agregar_columna(
-                encabezado,
-                rol=rol_de[encabezado],
-                lista=listas[encabezado],
-                modo_lista=cat.modos[encabezado],
-            )
-        elif encabezado == ENCABEZADO_DELIMITADOR_INICIAL:
-            matriz.agregar_columna(encabezado, rol="delimitador_inicial")
-        elif encabezado == ENCABEZADO_DELIMITADOR_FINAL:
-            matriz.agregar_columna(encabezado, rol="delimitador_final")
-        else:
-            matriz.agregar_columna(encabezado, rol=rol_de.get(encabezado))
+    matriz = _con_columnas(cat, orden)
     for fila in filas:
         matriz.agregar_fila(fila)
 
@@ -2401,6 +2408,134 @@ def _armar_matriz(
     if draw(st.booleans()):
         matriz.ordenar_hojas(*draw(st.permutations(matriz.nombres_de_hojas())))
     return matriz
+
+
+# ---- Estrategias del plan 002: matrices y selecciones para los filtros (T-002-03) --------------
+#
+# `matrices_para_filtros()` genera matrices válidas con las variantes que los filtros del mapa
+# distinguen: tipos de fuente y metodologías con valor o con la celda vacía; estudios con nivel,
+# con la celda de nivel vacía y con un valor «No aplica…» (los dos se muestran como «Sin nivel»);
+# años enteros, con los extremos 1980 y 2026 repetidos, años escritos como texto (no reconocidos)
+# y celdas de año vacías. `selecciones_de_filtro()` elige, sobre las opciones de cada control, lo
+# que una persona podría marcar: no tocar el control, dejar todos los valores, uno o varios, y un
+# rango de años. La selección no es el filtro aplicado: decidir si activa el filtro es de
+# `egm.filtros.normalizar` (contrato §5, regla de «activo»), que es lo que las pruebas comprueban.
+
+
+@dataclass(frozen=True)
+class SeleccionDeFiltro:
+    """Lo que una persona marcó en los cuatro controles; `None` es «no tocó el control»."""
+
+    tipos_fuente: frozenset[str] | None
+    metodologias: frozenset[str] | None
+    niveles: frozenset[str] | None
+    anios: tuple[int, int] | None
+
+
+@st.composite
+def _documento_para_filtros(draw: st.DrawFn, cat: Categorias, numero: int) -> dict[str, Any]:
+    """Un documento válido de `documentos()` con variantes de año y de nivel para los filtros."""
+    documento = draw(documentos(cat, numero))
+    variante_anio = draw(
+        st.sampled_from(
+            ("igual", "igual", "extremo_bajo", "extremo_alto", "texto", "texto_numerico", "vacio")
+        )
+    )
+    if variante_anio == "extremo_bajo":
+        documento[_ANIO] = 1980
+    elif variante_anio == "extremo_alto":
+        documento[_ANIO] = 2026
+    elif variante_anio == "texto":
+        documento[_ANIO] = "s. f."
+    elif variante_anio == "texto_numerico":
+        documento[_ANIO] = "2019"
+    elif variante_anio == "vacio":
+        documento.pop(_ANIO, None)
+    if documento.get(_TIPO) == cat.ancla_empirico:
+        variante_nivel = draw(st.sampled_from(("igual", "igual", "vacio", "no_aplica")))
+        if variante_nivel == "vacio":
+            documento.pop(_NIVEL, None)
+        elif variante_nivel == "no_aplica":
+            documento[_NIVEL] = cat.no_aplica_nivel
+    return documento
+
+
+@st.composite
+def _armar_matriz_para_filtros(draw: st.DrawFn, max_documentos: int) -> MatrizSintetica:
+    cat = draw(categorias())
+    cantidad = draw(_cantidades(0, max_documentos))
+    orden = [
+        *(e for e, _ in _ROLES_ANTES_DEL_BLOQUE),
+        ENCABEZADO_DELIMITADOR_INICIAL,
+        *cat.dimensiones,
+        ENCABEZADO_DELIMITADOR_FINAL,
+        *(e for e, _ in _ROLES_DESPUES_DEL_BLOQUE),
+    ]
+    matriz = _con_columnas(cat, orden)
+    for numero in range(1, cantidad + 1):
+        matriz.agregar_fila(draw(_documento_para_filtros(cat, numero)))
+    return matriz
+
+
+def matrices_para_filtros(*, max_documentos: int = 30) -> st.SearchStrategy[MatrizSintetica]:
+    """Matrices válidas al azar con las variantes que distinguen los filtros del mapa.
+
+    Las categorías son las de `matrices_validas()` (nombres, cantidad y orden al azar); los
+    documentos son los de `documentos()`, con N.º de 1 a n en el orden del archivo, y cada uno con
+    un año entero (también 1980 y 2026), escrito como texto o vacío, y, si es empírico, un nivel de
+    la lista, vacío o «No aplica…». Sin hoja `EGM` (la verificación no interviene en los filtros).
+    Hay entre 0 y `max_documentos` documentos.
+    """
+    if max_documentos < 0:
+        raise ValueError("max_documentos no puede ser negativo")
+    return _armar_matriz_para_filtros(max_documentos)
+
+
+def _seleccion_de_lista(opciones: Sequence[str]) -> st.SearchStrategy[frozenset[str] | None]:
+    """Sin tocar el control, todos los valores, un valor o varios de las opciones."""
+    if not opciones:
+        return st.none()
+    return st.one_of(
+        st.none(),
+        st.just(frozenset(opciones)),
+        st.sampled_from(opciones).map(lambda valor: frozenset({valor})),
+        st.lists(st.sampled_from(opciones), min_size=1, unique=True).map(frozenset),
+    )
+
+
+def selecciones_de_filtro(
+    *,
+    tipos_fuente: Sequence[str],
+    metodologias: Sequence[str],
+    niveles: Sequence[str],
+    anios: tuple[int, int] | None,
+) -> st.SearchStrategy[SeleccionDeFiltro]:
+    """Selecciones al azar sobre las opciones de cada control.
+
+    `anios` es el rango que ofrece el control (años reconocidos de la matriz; `None` si no hay).
+    Un control sin opciones queda sin tocar. La selección de años es el rango completo, un solo
+    año o un rango dentro del que ofrece el control.
+    """
+    if anios is None:
+        rango: st.SearchStrategy[tuple[int, int] | None] = st.none()
+    else:
+        minimo, maximo = anios
+        dentro = st.tuples(st.integers(minimo, maximo), st.integers(minimo, maximo)).map(
+            lambda par: (min(par), max(par))
+        )
+        rango = st.one_of(
+            st.none(),
+            st.just(anios),
+            st.integers(minimo, maximo).map(lambda a: (a, a)),
+            dentro,
+        )
+    return st.builds(
+        SeleccionDeFiltro,
+        tipos_fuente=_seleccion_de_lista(tipos_fuente),
+        metodologias=_seleccion_de_lista(metodologias),
+        niveles=_seleccion_de_lista(niveles),
+        anios=rango,
+    )
 
 
 def matrices_validas(
@@ -2434,6 +2569,538 @@ def matrices_validas(
     return _armar_matriz(
         con_egm, valores_guardados, misma_intervencion, min_documentos, max_documentos
     )
+
+
+# ---- Fixtures del plan 002: mapa interactivo (T-002-02) ----------------------------------------
+#
+# FX-01 a FX-19 de la tabla de T-002-02 del plan 002. Todos son sintéticos y se derivan de la base
+# válida (Intervención A a F, Dimensión 1 a 8, niveles de impacto, caso e informe, tres tipos de
+# fuente y tres metodologías). La tabla de esperados de cada uno, escrita a mano a partir del
+# contrato (§4 y §5), va en su docstring: «celdas» son las celdas del mapa con estudios y todas las
+# demás valen 0. Ninguno toca `data/raw/`.
+
+_NIVEL_NUEVO = "Evaluación cualitativa sintética"
+_ORDINALES = ("uno", "dos", "tres", "cuatro", "cinco", "seis", "siete", "ocho", "nueve")
+
+
+def _vacia() -> MatrizSintetica:
+    """La base válida sin documentos: 17 roles, 8 dimensiones y las listas de la base."""
+    return _base().quitar_filas()
+
+
+def _estudio(
+    numero: int,
+    *,
+    principal: str = "Intervención A",
+    secundaria: str | None = None,
+    dimensiones: Sequence[int] = (1,),
+    nivel: str = "Estudio de caso",
+    fuente: str | None = "Académica",
+    metodologia: str | None = "Metodología A",
+    anio: int | str = 2020,
+    marcas: Mapping[str, int] | None = None,
+    cambios: Mapping[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Estudio empírico sintético del mapa del plan 002.
+
+    Sin indicación, es de la intervención A, dimensión 1, nivel de caso, fuente Académica y
+    Metodología A; `marcas` reemplaza las ocho dimensiones de la base (encabezado → 1 o 0).
+    """
+    documento = _documento(
+        numero,
+        VALOR_EMPIRICO,
+        2020,
+        "Académica",
+        principal,
+        secundaria,
+        nivel=nivel,
+        marcas=marcas if marcas is not None else _marcas(*dimensiones),
+    )
+    documento |= {_FUENTE: fuente, _METODOLOGIA: metodologia, _ANIO: anio}
+    return {**documento, **(cambios or {})}
+
+
+def _fx01() -> bytes:
+    """FX-01 `002_burbujas.xlsx`: una celda con 1 estudio y otra con 5 (US-002-1.2).
+
+    Esperados a mano: (Intervención A, Dimensión 1) = N.º 1; (Intervención B, Dimensión 2) = N.º 2
+    a 6. Todos de nivel de caso, en el mapa; n = N = 6. Las demás celdas valen 0.
+    """
+    matriz = _vacia().agregar_fila(_estudio(1))
+    for numero in range(2, 7):
+        matriz.agregar_fila(_estudio(numero, principal="Intervención B", dimensiones=(2,)))
+    return matriz.a_bytes()
+
+
+def _fx02() -> bytes:
+    """FX-02 `002_niveles_celda.xlsx`: una celda con 2 de impacto y 1 de caso (US-002-1.3).
+
+    Esperados a mano: (Intervención A, Dimensión 1) = N.º 1, 2 y 3; nivel de evaluación de impacto
+    en los N.º 1 y 2 (2 estudios) y de estudio de caso en el N.º 3 (1 estudio); informe de
+    proyecto y «Sin nivel», 0. Las demás celdas valen 0; n = 3.
+    """
+    return (
+        _vacia()
+        .agregar_fila(_estudio(1, nivel=VALOR_IMPACTO))
+        .agregar_fila(_estudio(2, nivel=VALOR_IMPACTO))
+        .agregar_fila(_estudio(3, nivel="Estudio de caso"))
+        .a_bytes()
+    )
+
+
+def _fx03() -> bytes:
+    """FX-03 `002_7x9.xlsx`: 7 intervenciones y 9 dimensiones con nombres largos (US-002-1.4).
+
+    Filas: «Programa sintético de acompañamiento integral a hogares rurales del territorio <o>»
+    con o = uno a siete. Columnas: «Capital sintético <o> de los medios de vida del hogar y de la
+    comunidad» con o = uno a nueve. 63 celdas.
+
+    Esperados a mano (f = fila, d = dimensión, por su ordinal): N.º 1, principal f-uno, dimensiones
+    d-uno y d-nueve; N.º 2, principal f-siete, secundaria f-dos, dimensión d-cinco; N.º 3,
+    principal f-cuatro, dimensión d-nueve. Celdas con estudios: (f-uno, d-uno) = N.º 1;
+    (f-uno, d-nueve) = N.º 1; (f-siete, d-cinco) = N.º 2; (f-dos, d-cinco) = N.º 2;
+    (f-cuatro, d-nueve) = N.º 3. Las otras 58 valen 0; n = 3.
+    """
+    filas = tuple(
+        f"Programa sintético de acompañamiento integral a hogares rurales del territorio {o}"
+        for o in _ORDINALES[:7]
+    )
+    columnas = tuple(
+        f"Capital sintético {o} de los medios de vida del hogar y de la comunidad"
+        for o in _ORDINALES
+    )
+    matriz = _vacia()
+    for viejo, nuevo in zip(_DIMENSIONES, columnas[:8], strict=True):
+        matriz.renombrar_encabezado(viejo, nuevo)
+    matriz.agregar_columna(
+        columnas[8], rol="dimension", lista=["1", "0"], antes_de=ENCABEZADO_DELIMITADOR_FINAL
+    )
+    for columna in _COLUMNAS_DE_INTERVENCION:
+        matriz.con_lista(columna, (*filas, VALOR_NO_APLICA_INTERVENCION), modo="rango")
+
+    def marcas(*indices: int) -> dict[str, int]:
+        return {columna: int(i in indices) for i, columna in enumerate(columnas)}
+
+    matriz.agregar_fila(_estudio(1, principal=filas[0], marcas=marcas(0, 8)))
+    matriz.agregar_fila(_estudio(2, principal=filas[6], secundaria=filas[1], marcas=marcas(4)))
+    matriz.agregar_fila(_estudio(3, principal=filas[3], marcas=marcas(8)))
+    return _regenerar_egm(matriz).a_bytes()
+
+
+def _fx04() -> bytes:
+    """FX-04 `002_orden.xlsx`: filas y columnas en orden no alfabético (US-002-1.7).
+
+    Filas, en el orden de la lista: «Tercera», «Primera», «Cuarta» y «Segunda intervención de
+    prueba». Columnas, en el orden del archivo: «Dimensión de prueba» tercera, primera, cuarta y
+    segunda. Ni unas ni otras están en orden alfabético.
+
+    Esperados a mano: N.º 1, principal «Segunda…», columnas «tercera» y «segunda»; N.º 2, principal
+    «Tercera…», columna «primera». Celdas con estudios: (Segunda, tercera) = N.º 1; (Segunda,
+    segunda) = N.º 1; (Tercera, primera) = N.º 2. Las otras 13 valen 0; n = 2.
+    """
+    filas = (
+        "Tercera intervención de prueba",
+        "Primera intervención de prueba",
+        "Cuarta intervención de prueba",
+        "Segunda intervención de prueba",
+    )
+    columnas = (
+        "Dimensión de prueba tercera",
+        "Dimensión de prueba primera",
+        "Dimensión de prueba cuarta",
+        "Dimensión de prueba segunda",
+    )
+    matriz = _vacia()
+    for numero in range(5, 9):
+        matriz.quitar_columna(f"Dimensión {numero}")
+    for viejo, nuevo in zip(_DIMENSIONES[:4], columnas, strict=True):
+        matriz.renombrar_encabezado(viejo, nuevo)
+    for columna in _COLUMNAS_DE_INTERVENCION:
+        matriz.con_lista(columna, (*filas, VALOR_NO_APLICA_INTERVENCION))
+
+    def marcas(*indices: int) -> dict[str, int]:
+        return {columna: int(i in indices) for i, columna in enumerate(columnas)}
+
+    matriz.agregar_fila(_estudio(1, principal=filas[3], marcas=marcas(0, 3)))
+    matriz.agregar_fila(_estudio(2, principal=filas[0], marcas=marcas(1)))
+    return _regenerar_egm(matriz).a_bytes()
+
+
+def _fx05() -> bytes:
+    """FX-05 `002_sin_estudios.xlsx`: matriz aceptada sin ningún estudio en el mapa.
+
+    Esperados a mano: dos documentos (N.º 1 teórico y N.º 2 normativo), ambos no empíricos; |R| = 2,
+    |E| = |M| = |P| = 0; las 48 celdas (6 × 8) valen 0.
+    """
+    return (
+        _vacia()
+        .agregar_fila(_no_empirico(1, {_TIPO: "Documento teórico"}))
+        .agregar_fila(_no_empirico(2, {_TIPO: "Documento normativo"}))
+        .a_bytes()
+    )
+
+
+def _fx06() -> bytes:
+    """FX-06 `002_fuentes.xlsx`: 3 estudios del mapa, 2 Territorial y 1 Académica.
+
+    Lista de tipo de fuente: Académica, Institucional y Territorial. Esperados a mano: N.º 1,
+    Académica, (Intervención A, Dimensión 1), impacto; N.º 2, Territorial, (B, Dimensión 2), caso;
+    N.º 3, Territorial, (C, Dimensión 3), caso. Celdas con estudios: (A, Dimensión 1) = N.º 1;
+    (B, Dimensión 2) = N.º 2; (C, Dimensión 3) = N.º 3. n = N = 3 y ningún estudio empírico
+    pendiente (P vacío). Solo Territorial: n = 2 de 3, y (A, Dimensión 1) queda en 0; solo
+    Institucional: 0 de 3.
+    """
+    return (
+        _vacia()
+        .agregar_fila(_estudio(1, nivel=VALOR_IMPACTO, fuente="Académica"))
+        .agregar_fila(
+            _estudio(2, principal="Intervención B", dimensiones=(2,), fuente="Territorial")
+        )
+        .agregar_fila(
+            _estudio(3, principal="Intervención C", dimensiones=(3,), fuente="Territorial")
+        )
+        .a_bytes()
+    )
+
+
+def _fx07() -> bytes:
+    """FX-07 `002_fuentes_metodologias.xlsx`: 6 estudios de la intervención A (US-002-4.3 y 4.8).
+
+    Esperados a mano (fuente, metodología, dimensión): N.º 1 Académica, A, Dimensión 1; N.º 2
+    Académica, B, Dimensión 2; N.º 3 Institucional, A, Dimensión 1; N.º 4 Institucional, C,
+    Dimensión 2; N.º 5 Territorial, B, Dimensión 3; N.º 6 Territorial, C, Dimensión 1. Celdas:
+    (A, Dimensión 1) = N.º 1, 3 y 6; (A, Dimensión 2) = N.º 2 y 4; (A, Dimensión 3) = N.º 5.
+    Fuente Territorial y Metodología B: N.º 5. Fuente Académica o Territorial: N.º 1, 2, 5 y 6
+    (4 de 6). Además de Metodología A o B: N.º 1, 2 y 5 (3 de 6), con celdas (A, Dimensión 1) =
+    N.º 1, (A, Dimensión 2) = N.º 2 y (A, Dimensión 3) = N.º 5.
+    """
+    filas = (
+        (1, "Académica", "Metodología A", 1),
+        (2, "Académica", "Metodología B", 2),
+        (3, "Institucional", "Metodología A", 1),
+        (4, "Institucional", "Metodología C", 2),
+        (5, "Territorial", "Metodología B", 3),
+        (6, "Territorial", "Metodología C", 1),
+    )
+    matriz = _vacia()
+    for numero, fuente, metodologia, dimension in filas:
+        matriz.agregar_fila(
+            _estudio(numero, dimensiones=(dimension,), fuente=fuente, metodologia=metodologia)
+        )
+    return matriz.a_bytes()
+
+
+def _fx08() -> bytes:
+    """FX-08 `002_anios.xlsx`: estudios de 2010, 2015 y 2020 y uno con año no reconocido.
+
+    Esperados a mano, todos en (Intervención A, Dimensión 1) = N.º 1 a 4: N.º 1 año 2010; N.º 2,
+    2015; N.º 3, 2020; N.º 4, «s. f.» (año no reconocido). Sin filtro, 4 estudios. Años
+    reconocidos: 2010 a 2020. Filtro de 2012 a 2020: N.º 2 y 3 (2 de 4); el N.º 4 no cumple.
+    """
+    matriz = _vacia()
+    for numero, anio in ((1, 2010), (2, 2015), (3, 2020), (4, "s. f.")):
+        matriz.agregar_fila(_estudio(numero, anio=anio))
+    return matriz.a_bytes()
+
+
+def _fx09() -> bytes:
+    """FX-09 `002_niveles_sin_nivel.xlsx`: dos niveles y un estudio sin nivel (US-002-4.5, 4.11).
+
+    Esperados a mano, todos en (Intervención A, Dimensión 1) = N.º 1, 2 y 3: N.º 1 evaluación de
+    impacto; N.º 2 estudio de caso; N.º 3 sin nivel (celda vacía). Desglose por nivel de la celda:
+    impacto = N.º 1, caso = N.º 2, informe de proyecto = vacío, «Sin nivel» = N.º 3.
+    """
+    return (
+        _vacia()
+        .agregar_fila(_estudio(1, nivel=VALOR_IMPACTO))
+        .agregar_fila(_estudio(2, nivel="Estudio de caso"))
+        .agregar_fila(_estudio(3, cambios={_NIVEL: None}))
+        .a_bytes()
+    )
+
+
+def _fx10() -> bytes:
+    """FX-10 `002_no_aplica.xlsx`: un estudio del mapa con nivel «No aplica…» (US-002-4.12).
+
+    Esperados a mano: N.º 1 en (Intervención A, Dimensión 1), con nivel «No aplica (marco
+    conceptual/normativo/metodológico)»; se cuenta en «Sin nivel». n = 1.
+    """
+    return _vacia().agregar_fila(_estudio(1, nivel=VALOR_NO_APLICA_NIVEL)).a_bytes()
+
+
+def _fx11() -> bytes:
+    """FX-11 `002_fuente_vacia.xlsx`: 3 estudios, 2 con tipo de fuente y 1 con la celda vacía.
+
+    Esperados a mano, todos en (Intervención A, Dimensión 1) = N.º 1, 2 y 3: N.º 1 Académica; N.º 2
+    Territorial; N.º 3 sin tipo de fuente. Con todos los tipos de la lista seleccionados el filtro
+    no está activo y se cuentan los 3; con solo Académica, 1 de 3 (el N.º 3 no cumple).
+    """
+    return (
+        _vacia()
+        .agregar_fila(_estudio(1, fuente="Académica"))
+        .agregar_fila(_estudio(2, fuente="Territorial"))
+        .agregar_fila(_estudio(3, fuente=None))
+        .a_bytes()
+    )
+
+
+def _fx12() -> bytes:
+    """FX-12 `002_no_empiricos.xlsx`: 2 estudios del mapa de caso y 1 documento no empírico.
+
+    Esperados a mano: N.º 1 y 2, empíricos de nivel «Estudio de caso» en (Intervención A,
+    Dimensión 1); N.º 3, documento teórico sin nivel (se cuenta «Sin nivel» solo entre los
+    documentos del tablero). |R| = 3, |E| = |M| = 2 (N.º 1 y 2), P vacío; «Sin nivel» cuenta 0
+    estudios en el mapa.
+    """
+    return (
+        _vacia()
+        .agregar_fila(_estudio(1))
+        .agregar_fila(_estudio(2))
+        .agregar_fila(_no_empirico(3, {_TIPO: "Documento teórico"}))
+        .a_bytes()
+    )
+
+
+def _fx13() -> bytes:
+    """FX-13 `002_fuente_sin_lista.xlsx`: columna de tipo de fuente sin lista de validación.
+
+    Esperados a mano, todos en (Intervención A, Dimensión 1) = N.º 1 a 5: N.º 1 Territorial; N.º 2
+    Académica; N.º 3 Territorial; N.º 4 Comunitaria; N.º 5 vacío. Opciones del filtro (valores
+    presentes, en el orden de su primera aparición): Territorial, Académica y Comunitaria.
+    """
+    matriz = _vacia().sin_lista(_FUENTE)
+    for numero, fuente in enumerate(
+        ("Territorial", "Académica", "Territorial", "Comunitaria", None), start=1
+    ):
+        matriz.agregar_fila(_estudio(numero, fuente=fuente))
+    return matriz.a_bytes()
+
+
+def _fx14() -> bytes:
+    """FX-14 `002_referencias.xlsx`: referencias con DOI, con URL y sin ninguno; textos de ficha.
+
+    Esperados a mano, los tres estudios en (Intervención A, Dimensión 1), en este orden:
+
+    - N.º 1, 2018, evaluación de impacto, referencia «Autor Uno (2018). Título sintético uno.
+      Revista Ficticia, 3(2), 10-20. DOI: 10.9999/ficticio.001» (DOI, sin URL).
+    - N.º 2, 2020, estudio de caso, referencia «Autor Dos (2020). Título sintético dos.
+      Disponible en https://ejemplo.invalid/documento/dos» (URL).
+    - N.º 3, 2021, informe de proyecto, referencia «Autor Tres (2021). Título sintético tres.
+      Informe interno sin enlace.» (ni DOI ni URL).
+
+    Textos del N.º 2, tal cual (con marcadores, saltos de línea y caracteres que exigen escape):
+
+    - País y población: País <sintético> & población "ficticia"
+    - Dimensiones evaluadas / propuestas: «Línea uno», salto de línea, «Línea dos»
+    - Indicadores o categorías analíticas: N/A
+    - Principales hallazgos / tesis central: Hallazgo con <script>alert(1)</script> y comillas
+      'simples' y "dobles" y & ampersand
+    - Vacío de conocimiento identificado: —
+    - Limitaciones: «Primera limitación.», salto, «Segunda limitación.», línea en blanco,
+      «Tercera tras una línea en blanco.»
+    - Aporte al proyecto: Aporte con {{ llaves }}, {% marca %}, %s, [ref. 1] y 100% propio
+    """
+    textos = {
+        "País y población": 'País <sintético> & población "ficticia"',
+        ENCABEZADO_DELIMITADOR_INICIAL: "Línea uno\nLínea dos",
+        ENCABEZADO_DELIMITADOR_FINAL: "N/A",
+        "Principales hallazgos / tesis central": (
+            "Hallazgo con <script>alert(1)</script> y comillas 'simples' y \"dobles\" y & ampersand"
+        ),
+        "Vacío de conocimiento identificado": "—",
+        "Limitaciones": (
+            "Primera limitación.\nSegunda limitación.\n\nTercera tras una línea en blanco."
+        ),
+        "Aporte al proyecto": "Aporte con {{ llaves }}, {% marca %}, %s, [ref. 1] y 100% propio",
+    }
+    referencia = "Referencia APA"
+    return (
+        _vacia()
+        .agregar_fila(
+            _estudio(
+                1,
+                nivel=VALOR_IMPACTO,
+                anio=2018,
+                cambios={
+                    referencia: (
+                        "Autor Uno (2018). Título sintético uno. Revista Ficticia, 3(2), 10-20. "
+                        "DOI: 10.9999/ficticio.001"
+                    )
+                },
+            )
+        )
+        .agregar_fila(
+            _estudio(
+                2,
+                anio=2020,
+                cambios={
+                    referencia: (
+                        "Autor Dos (2020). Título sintético dos. "
+                        "Disponible en https://ejemplo.invalid/documento/dos"
+                    ),
+                    **textos,
+                },
+            )
+        )
+        .agregar_fila(
+            _estudio(
+                3,
+                nivel="Informe de proyecto",
+                anio=2021,
+                cambios={
+                    referencia: (
+                        "Autor Tres (2021). Título sintético tres. Informe interno sin enlace."
+                    )
+                },
+            )
+        )
+        .a_bytes()
+    )
+
+
+def _fx15() -> bytes:
+    """FX-15 `002_dos_intervenciones.xlsx`: un estudio con principal y secundaria distintas.
+
+    Esperados a mano: N.º 1, principal Intervención A, secundaria Intervención B, dimensiones 1 y
+    2. Celdas con el N.º 1: (A, Dimensión 1), (A, Dimensión 2), (B, Dimensión 1) y (B, Dimensión
+    2). Las otras 44 valen 0. Número de estudios del mapa: n = N = 1 (no 4).
+    """
+    return (
+        _vacia()
+        .agregar_fila(_estudio(1, secundaria="Intervención B", dimensiones=(1, 2)))
+        .a_bytes()
+    )
+
+
+def _fx16() -> bytes:
+    """FX-16 `002_nivel_nuevo.xlsx`: un quinto nivel agregado a la lista de niveles.
+
+    Lista de nivel: evaluación de impacto, estudio de caso, informe de proyecto, «Informe
+    descriptivo/opinión», «Evaluación cualitativa sintética» (el quinto) y el valor «No aplica…».
+    Esperados a mano: N.º 1, impacto, (Intervención A, Dimensión 1); N.º 2, nivel nuevo,
+    (A, Dimensión 1); N.º 3, estudio de caso, (B, Dimensión 2). Celdas: (A, Dimensión 1) = N.º 1 y
+    2; (B, Dimensión 2) = N.º 3. n = 3.
+    """
+    matriz = _vacia().con_lista(
+        _NIVEL,
+        (
+            VALOR_IMPACTO,
+            "Estudio de caso",
+            "Informe de proyecto",
+            "Informe descriptivo/opinión",
+            _NIVEL_NUEVO,
+            VALOR_NO_APLICA_NIVEL,
+        ),
+        modo="rango",
+    )
+    matriz.agregar_fila(_estudio(1, nivel=VALOR_IMPACTO))
+    matriz.agregar_fila(_estudio(2, nivel=_NIVEL_NUEVO))
+    matriz.agregar_fila(_estudio(3, principal="Intervención B", dimensiones=(2,)))
+    return _regenerar_egm(matriz).a_bytes()
+
+
+def _fx17() -> bytes:
+    """FX-17 `002_definiciones.txt`: archivo de definiciones en el formato de ADR-004, punto 4.
+
+    Texto UTF-8; cada encabezado es una línea «# » seguida del nombre y el texto va hasta el
+    siguiente encabezado (NC-P002-3). Esperados a mano, con los nombres de la base válida: la
+    intervención A y la dimensión 1 tienen definición (el encabezado de la dimensión 1 trae espacios
+    en los extremos, que se quitan al emparejar); las intervenciones B a F y las dimensiones 2 a 8
+    no, y devuelven «no disponible». La definición de la intervención A son dos líneas; la de la
+    dimensión 1, dos párrafos.
+    """
+    texto = (
+        "# Intervención A\n"
+        "Definición sintética de la intervención A, escrita solo para la prueba.\n"
+        "Segunda línea de la definición.\n"
+        "\n"
+        "#   Dimensión 1   \n"
+        "Definición sintética de la dimensión 1.\n"
+        "\n"
+        "Segundo párrafo, con tilde: acción.\n"
+    )
+    return texto.encode("utf-8")
+
+
+def _fx18() -> bytes:
+    """FX-18 `002_burbujas_grandes.xlsx`: celdas con 1 012, 1 y 5 estudios (tope del radio).
+
+    Esperados a mano: (Intervención A, Dimensión 1) = N.º 1 a 1 012; de ellos, los N.º 1 a 1 000
+    de evaluación de impacto y los N.º 1 001 a 1 012 de estudio de caso. (B, Dimensión 2) = N.º
+    1 013. (C, Dimensión 3) = N.º 1 014 a 1 018, de caso. n = N = 1 018; las filas de datos son la
+    2 a la 1 019 y las validaciones y las fórmulas de la hoja `EGM` llegan a la fila 1 100.
+    """
+    matriz = _vacia().con_validacion_hasta(1100)
+    for numero in range(1, 1001):
+        matriz.agregar_fila(_estudio(numero, nivel=VALOR_IMPACTO))
+    for numero in range(1001, 1013):
+        matriz.agregar_fila(_estudio(numero, nivel="Estudio de caso"))
+    matriz.agregar_fila(_estudio(1013, principal="Intervención B", dimensiones=(2,)))
+    for numero in range(1014, 1019):
+        matriz.agregar_fila(_estudio(numero, principal="Intervención C", dimensiones=(3,)))
+    return _regenerar_egm(matriz, fila_final_formulas=1100).a_bytes()
+
+
+def _fx19() -> bytes:
+    """FX-19 `002_definiciones_7x9.txt`: definiciones parciales para FX-03 (US-002-3.2; COR-023).
+
+    Texto UTF-8 en el formato de ADR-004, punto 4 (encabezado «# » más el nombre; el texto va hasta
+    el siguiente encabezado). Todas las definiciones son texto sintético escrito solo para la
+    prueba; no es una definición del equipo. Esperados a mano, con los nombres de FX-03: la
+    intervención «Programa sintético de acompañamiento integral a hogares rurales del territorio
+    uno» (la primera de 7) y la dimensión «Capital sintético nueve de los medios de vida del hogar y
+    de la comunidad» (la novena de 9, la agregada) tienen definición; las otras 6 intervenciones y
+    las otras 8 dimensiones devuelven «no disponible». La de la intervención es una línea; la de la
+    dimensión, dos líneas.
+    """
+    texto = (
+        "# Programa sintético de acompañamiento integral a hogares rurales del territorio uno\n"
+        "Definición sintética, texto de prueba que no es del equipo, de la primera intervención.\n"
+        "\n"
+        "# Capital sintético nueve de los medios de vida del hogar y de la comunidad\n"
+        "Definición sintética, texto de prueba que no es del equipo, de la novena dimensión.\n"
+        "Segunda línea de la definición sintética.\n"
+    )
+    return texto.encode("utf-8")
+
+
+CATALOGO_002: dict[str, Generador] = {
+    "002_burbujas.xlsx": _fx01,
+    "002_niveles_celda.xlsx": _fx02,
+    "002_7x9.xlsx": _fx03,
+    "002_orden.xlsx": _fx04,
+    "002_sin_estudios.xlsx": _fx05,
+    "002_fuentes.xlsx": _fx06,
+    "002_fuentes_metodologias.xlsx": _fx07,
+    "002_anios.xlsx": _fx08,
+    "002_niveles_sin_nivel.xlsx": _fx09,
+    "002_no_aplica.xlsx": _fx10,
+    "002_fuente_vacia.xlsx": _fx11,
+    "002_no_empiricos.xlsx": _fx12,
+    "002_fuente_sin_lista.xlsx": _fx13,
+    "002_referencias.xlsx": _fx14,
+    "002_dos_intervenciones.xlsx": _fx15,
+    "002_nivel_nuevo.xlsx": _fx16,
+    "002_definiciones.txt": _fx17,
+    "002_burbujas_grandes.xlsx": _fx18,
+    "002_definiciones_7x9.txt": _fx19,
+}
+"""Fixtures del plan 002 (FX-01 a FX-19): archivo → función que genera sus bytes."""
+
+
+def generar_catalogo_002() -> dict[str, bytes]:
+    """Los bytes de cada fixture del plan 002, en memoria y sin escribir nada."""
+    return {nombre: generar() for nombre, generar in CATALOGO_002.items()}
+
+
+def escribir_catalogo_002(destino: Path) -> dict[str, int]:
+    """Escribe el catálogo del plan 002 en `destino` y devuelve el tamaño de cada archivo."""
+    destino.mkdir(parents=True, exist_ok=True)
+    tamanos = {}
+    for nombre, contenido in generar_catalogo_002().items():
+        (destino / nombre).write_bytes(contenido)
+        tamanos[nombre] = len(contenido)
+    return tamanos
 
 
 # ---- Registro del catálogo y comando -----------------------------------------------------------
@@ -2559,9 +3226,19 @@ def main(argv: Sequence[str] | None = None) -> int:
     analizador.add_argument(
         "--destino", type=Path, default=None, help="Carpeta de salida (por defecto, data/fixtures)."
     )
+    analizador.add_argument(
+        "--catalogo",
+        choices=("001", "002", "todos"),
+        default="001",
+        help="Catálogo que se escribe: el del plan 001 (por defecto), el del 002 o los dos.",
+    )
     argumentos = analizador.parse_args(argv)
     destino = argumentos.destino or carpeta_de_fixtures()
-    tamanos = escribir_catalogo(destino)
+    tamanos: dict[str, int] = {}
+    if argumentos.catalogo in ("001", "todos"):
+        tamanos |= escribir_catalogo(destino)
+    if argumentos.catalogo in ("002", "todos"):
+        tamanos |= escribir_catalogo_002(destino)
     print(f"{len(tamanos)} archivos escritos en {destino} ({sum(tamanos.values())} bytes).")
     return 0
 

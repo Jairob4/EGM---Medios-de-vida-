@@ -17,3 +17,9 @@ egm.js
   Guion propio de la herramienta. Sin dependencias salvo htmx, sin compilación, sin código en
   línea. Fase 7 del plan 001: carga del archivo, ficha de sesión en la pestaña, estados E1 y E9,
   foco y anuncios. El latido de actividad, el aviso de cierre y el descarte son de la Fase 8.
+
+cajonera.js
+  Teclado y foco de la cajonera del mapa (plan 002, T-002-15; patrón «grid» de WAI-ARIA): foco
+  itinerante (un solo Tab entra), flechas, Inicio, Fin, Ctrl+Inicio y Ctrl+Fin entre los cajones, y
+  elección de un cajón con clic, Intro o Espacio (aria-selected y evento «egm:cajon»). Sin
+  dependencias, sin código en línea. Lo carga plantillas/base.html después de egm.js.

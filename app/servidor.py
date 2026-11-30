@@ -4,7 +4,8 @@ FastAPI sobre Starlette, servida por Uvicorn en un solo proceso y solo en `127.0
 solo orquesta: llama a `app.carga` (M16), a `app.sesiones` (M15) y a `app.presentacion` (M17) y
 dibuja con las plantillas (M18). Ningún cálculo vive aquí.
 
-Rutas del plan 001: `GET /`, `GET /vista/inicio`, `POST /carga`, `GET /vista/resultado`,
+Rutas del plan 001: `GET /`, `GET /vista/inicio`, `POST /carga`, `GET /vista/resultado` (desde el
+plan 002, la página del mapa: carga aceptada, recarga y «Volver al mapa» llevan a ella),
 `GET /estaticos/...` y las de la sesión (Fase 8): `POST /sesion/descartar`, `POST /sesion/latido` y
 `POST /sesion/cierre`. Las de los planes 002 y 003 se agregan con `ampliaciones` de `crear_app`,
 que reciben la aplicación y los servicios.
@@ -237,18 +238,19 @@ def _responder_inicio(
     )
 
 
-def _responder_resultado(
+def _responder_mapa(
     servicios: Servicios, sesion: Sesion, cabeceras: dict[str, str] | None = None
 ) -> HTMLResponse:
-    resultado = sesion.resultado
+    """La página del mapa de la sesión, con el filtro aplicado (FR-002-01, FR-002-15).
+
+    `vista` es el `VistaMapa`; `cabecera` y `colofon` repiten los de la vista para la base y el
+    intercambio fuera de banda (`oob.html`), que los leen del contexto.
+    """
+    vista = presentacion.vista_mapa(sesion, servicios.config.colofon)
     return renderizar(
         servicios,
-        "resultado.html",
-        {
-            "resultado": presentacion.vista_resultado(resultado),
-            "cabecera": presentacion.cabecera_de(resultado),
-            "colofon": presentacion.colofon_de(servicios.config.colofon, resultado),
-        },
+        "mapa.html",
+        {"vista": vista, "cabecera": vista.cabecera, "colofon": vista.colofon},
         cabeceras=cabeceras,
     )
 
@@ -262,7 +264,7 @@ def _responder_carga(servicios: Servicios, respuesta: carga.RespuestaCarga) -> R
         cabeceras = {CABECERA_DESTINO: "contenido"}
         if respuesta.ficha_nueva:
             cabeceras[CABECERA_SESION] = respuesta.ficha
-        return _responder_resultado(servicios, sesion, cabeceras)
+        return _responder_mapa(servicios, sesion, cabeceras)
     if isinstance(respuesta, Rechazada):
         mensaje = presentacion.vista_mensaje_rechazo(respuesta.rechazo, respuesta.conservada)
         estado = 413 if respuesta.rechazo.motivo == "tamano" else 422
@@ -290,11 +292,12 @@ def _registrar_rutas(app: FastAPI, servicios: Servicios) -> None:
         mensaje = None if sesion else _fin_por_inactividad(request, servicios)
         return _responder_inicio(servicios, sesion, mensaje)
 
-    async def resultado(request: Request) -> Response:
+    async def mapa(request: Request) -> Response:
+        """El mapa de la sesión; es también la recuperación al recargar (E9)."""
         sesion = _sesion_de(request, servicios)
         if sesion is None:  # sin sesión: la vista de carga, sin cifras (E9; E8 si fue inactividad)
             return _responder_inicio(servicios, None, _fin_por_inactividad(request, servicios))
-        return _responder_resultado(servicios, sesion)
+        return _responder_mapa(servicios, sesion)
 
     async def cargar(request: Request) -> Response:
         servicios.almacen.registrar_actividad(_ficha_de(request))
@@ -330,7 +333,7 @@ def _registrar_rutas(app: FastAPI, servicios: Servicios) -> None:
 
     app.add_api_route("/", pagina, methods=["GET"], include_in_schema=False)
     app.add_api_route("/vista/inicio", inicio, methods=["GET"], include_in_schema=False)
-    app.add_api_route("/vista/resultado", resultado, methods=["GET"], include_in_schema=False)
+    app.add_api_route("/vista/resultado", mapa, methods=["GET"], include_in_schema=False)
     app.add_api_route("/carga", cargar, methods=["POST"], include_in_schema=False)
     app.add_api_route("/sesion/descartar", descartar, methods=["POST"], include_in_schema=False)
     app.add_api_route("/sesion/latido", latido, methods=["POST"], include_in_schema=False)

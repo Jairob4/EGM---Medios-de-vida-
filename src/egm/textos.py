@@ -10,8 +10,11 @@ Base (plan 001, T-001-17): los textos de rechazo (estados E2, E3 y E10 de `docs/
 `error_contrato()`, cuyos textos viven también en el catálogo con las claves `advertencia.<codigo>`,
 `nota.<codigo>` y `error.<codigo>`. Historia 3 (T-001-46): `verificacion()` con los textos de
 F-001-3 (claves `verificacion.*`) y los cuerpos de las advertencias propias de M08
-(`advertencia.<codigo>`). Los planes siguientes agregan al catálogo las conclusiones y los
-rótulos.
+(`advertencia.<codigo>`). Plan 002, historia 1 (T-002-12): los rótulos del mapa (claves `mapa.*`;
+cajón vacío con y sin filtros, «Sin nivel», aviso de mapa sin estudios, etiqueta accesible del
+cajón,
+nota del tamaño máximo de la burbuja y estudios empíricos que aún no entran al mapa). Los planes
+siguientes agregan al catálogo las conclusiones y el resto de los rótulos.
 
 Las plantillas del catálogo marcan los datos con `%(nombre)s` (nombres sin guion bajo) y no con
 llaves, para que la revisión de estilo, que rechaza símbolos de fórmula, siga vigilando todo el
@@ -42,6 +45,7 @@ from egm.modelo import (
     PRINCIPAL_IGUAL_SECUNDARIA,
     ROL_DENTRO_DEL_BLOQUE,
     SIN_ANCLA_EVALUACION_IMPACTO,
+    SIN_NIVEL,
     TIPO_DOCUMENTO_FUERA_DE_LISTA,
     VALOR_FUERA_DE_LISTA,
     VARIOS_EMPIRICOS,
@@ -74,15 +78,23 @@ __all__ = [
     "TextoVerificacion",
     "advertencia",
     "aviso_inactividad",
+    "aviso_mapa_sin_estudios",
     "cabecera_corrida",
     "error_contrato",
+    "etiqueta_cajon",
     "fecha",
     "fijo",
     "mensaje_error_contrato",
     "mensaje_rechazo",
+    "muestra_cajon_vacio",
     "nota",
+    "nota_cajon_vacio",
+    "nota_tamano_maximo",
+    "pendientes_del_mapa",
     "rechazo",
     "rotulo_advertencias",
+    "rotulo_cajon_vacio",
+    "rotulo_sin_nivel",
     "verificacion",
 ]
 
@@ -383,6 +395,52 @@ CATALOGO: Final[Mapping[str, str]] = MappingProxyType(
             "Evidence Gap Map (2019). Licencia CC BY-NC-SA 4.0. Se toma solo como referencia de "
             "diseño; no se reproduce su contenido."
         ),
+        # --- Mapa de evidencias (plan 002, historia 1; flujos.md F-001-2, F-002-1, F-002-2, F-002-4
+        # y
+        # E5). Las plantillas usan `%(nombre)s`, sin guion bajo en el nombre.
+        "mapa.titulo": "Mapa de evidencias",
+        "mapa.ayuda": (
+            "Con el teclado: entre al mapa con Tab, muévase con las flechas y pulse Intro para "
+            "abrir un cajón o la definición de una fila o columna. En pantallas angostas, el mapa "
+            "se desplaza hacia los lados dentro de su recuadro."
+        ),
+        "mapa.vacio.rotulo": "ningún estudio registrado",
+        "mapa.vacio.nota": (
+            "nadie ha estudiado ese cruce o no se ha encontrado. Es una brecha provisional."
+        ),
+        "mapa.vacio.filtros": "ningún estudio registrado con los filtros activos",
+        "mapa.sin_nivel": "Sin nivel",
+        # E5: matriz aceptada sin ningún estudio en el mapa.
+        "mapa.sin_estudios": (
+            "Todavía no hay estudios codificados en el mapa. Las filas y columnas son las de la "
+            "matriz; cuando haya estudios empíricos con intervención y dimensiones marcadas, "
+            "aparecerán aquí."
+        ),
+        "mapa.tamano_maximo": (
+            "Desde cierto número de estudios, las burbujas ya no crecen. El número escrito al lado "
+            "de cada burbuja siempre indica cuántos estudios hay."
+        ),
+        # Etiqueta accesible del cajón: «<fila> por <columna>: 1 estudio, de evaluación de impacto».
+        "mapa.etiqueta.cajon": "%(fila)s por %(columna)s: %(detalle)s",
+        "mapa.etiqueta.un_estudio": "1 estudio",
+        "mapa.etiqueta.varios_estudios": "%(n)s estudios",
+        "mapa.etiqueta.de_nivel": "de %(nivel)s",
+        "mapa.etiqueta.cuantos_de_nivel": "%(n)s de %(nivel)s",
+        "mapa.etiqueta.cuantos_sin_nivel": "%(n)s sin nivel",
+        "mapa.etiqueta.sin_nivel": "sin nivel",
+        # [NEEDS CLARIFICATION: flujos.md no fija la redacción para un solo estudio empírico
+        # pendiente ni para uno sin N.º; propuesta que revisa Jairo en T-002-49.]
+        "mapa.pendientes.uno": "1 estudio empírico aún no entra al mapa: %(quienes)s. %(regla)s",
+        "mapa.pendientes.varios": (
+            "%(n)s estudios empíricos aún no entran al mapa: %(quienes)s. %(regla)s"
+        ),
+        "mapa.pendientes.regla": (
+            "Según la regla de la hoja Instrucciones, un estudio empírico entra al mapa cuando "
+            "tiene la intervención y al menos una dimensión marcada."
+        ),
+        "mapa.pendientes.numeros": "N.º %(numeros)s",
+        "mapa.pendientes.filas_una": "fila %(filas)s",
+        "mapa.pendientes.filas_varias": "filas %(filas)s",
     }
 )
 """Catálogo único: clave del texto → texto. Los planes 001, 002 y 003 lo amplían."""
@@ -858,3 +916,132 @@ def verificacion(v: Verificacion) -> TextoVerificacion:
     if any(t.estado is EstadoTabla.NO_VERIFICABLE for t in v.tablas):
         partes.append(CATALOGO["verificacion.parcial"])
     return TextoVerificacion(resultado, " ".join(partes))
+
+
+# --------------------------------------------------------------------------------------------
+# Rótulos del mapa (plan 002, historia 1, T-002-12)
+# --------------------------------------------------------------------------------------------
+
+
+def _con_mayuscula(texto: str) -> str:
+    """El texto con su primera letra en mayúscula (el resto, tal cual)."""
+    return texto[:1].upper() + texto[1:]
+
+
+def _en_minuscula_inicial(nombre: str) -> str:
+    """«Evaluación de impacto» → «evaluación de impacto»; una sigla («DNP…») se deja como está."""
+    if len(nombre) > 1 and nombre[1].isupper():
+        return nombre
+    return nombre[:1].lower() + nombre[1:]
+
+
+def rotulo_cajon_vacio(con_filtros: bool) -> str:
+    """El rótulo de un cajón en 0: «ningún estudio registrado» (FR-002-04); con filtros activos,
+    «ningún estudio registrado con los filtros activos» (FR-002-14). Nunca «no investigado»."""
+    return CATALOGO["mapa.vacio.filtros" if con_filtros else "mapa.vacio.rotulo"]
+
+
+def nota_cajon_vacio(con_filtros: bool) -> str:
+    """La nota del cajón vacío en el margen (F-002-2): «Ningún estudio registrado. Nadie ha
+    estudiado ese cruce o no se ha encontrado. Es una brecha provisional.» Con filtros activos,
+    solo «Ningún estudio registrado con los filtros activos.», nunca «brecha» (FR-002-14)."""
+    if con_filtros:
+        return f"{_con_mayuscula(CATALOGO['mapa.vacio.filtros'])}."
+    return (
+        f"{_con_mayuscula(CATALOGO['mapa.vacio.rotulo'])}. "
+        f"{_con_mayuscula(CATALOGO['mapa.vacio.nota'])}"
+    )
+
+
+def muestra_cajon_vacio(con_filtros: bool) -> str:
+    """El texto de la muestra del cajón vacío en la leyenda (F-002-4): «Ningún estudio registrado:
+    nadie ha estudiado ese cruce o no se ha encontrado. Es una brecha provisional.»; con filtros
+    activos, «Ningún estudio registrado con los filtros activos.»."""
+    if con_filtros:
+        return f"{_con_mayuscula(CATALOGO['mapa.vacio.filtros'])}."
+    return f"{_con_mayuscula(CATALOGO['mapa.vacio.rotulo'])}: {CATALOGO['mapa.vacio.nota']}"
+
+
+def rotulo_sin_nivel() -> str:
+    """«Sin nivel» (FR-002-12): el mismo valor con que el núcleo agrupa los estudios sin nivel."""
+    return CATALOGO["mapa.sin_nivel"]
+
+
+def aviso_mapa_sin_estudios() -> str:
+    """El aviso de E5: matriz aceptada sin ningún estudio en el mapa (flujos.md §2)."""
+    return CATALOGO["mapa.sin_estudios"]
+
+
+def nota_tamano_maximo() -> str:
+    """La nota de la leyenda cuando alguna burbuja llega al tamaño máximo (F-002-1, FR-002-02)."""
+    return CATALOGO["mapa.tamano_maximo"]
+
+
+def _estudios(n: int) -> str:
+    """«1 estudio» o «<n> estudios»."""
+    if n == 1:
+        return CATALOGO["mapa.etiqueta.un_estudio"]
+    return _armar("mapa.etiqueta.varios_estudios", n=n)
+
+
+def _pieza_de_nivel(nombre: str, n: int, *, con_cuenta: bool) -> str:
+    """«de <nivel>» (un solo nivel) o «<n> de <nivel>» (varios); «Sin nivel» se lee «sin nivel»."""
+    if nombre == SIN_NIVEL:
+        if con_cuenta:
+            return _armar("mapa.etiqueta.cuantos_sin_nivel", n=n)
+        return CATALOGO["mapa.etiqueta.sin_nivel"]
+    nivel = _en_minuscula_inicial(nombre)
+    if con_cuenta:
+        return _armar("mapa.etiqueta.cuantos_de_nivel", n=n, nivel=nivel)
+    return _armar("mapa.etiqueta.de_nivel", nivel=nivel)
+
+
+def etiqueta_cajon(
+    fila: str,
+    columna: str,
+    por_nivel: Sequence[tuple[str, int]],
+    *,
+    con_filtros: bool = False,
+) -> str:
+    """La etiqueta accesible de un cajón (F-002-1, NFR-000-10).
+
+    `por_nivel` son los niveles con estudios del cajón y su número, en el orden de la jerarquía.
+    Sin estudios: «<fila> por <columna>: ningún estudio registrado» (con filtros activos, «… con los
+    filtros activos»). Con un nivel: «Acompañamiento técnico por Humano: 1 estudio, de evaluación
+    de impacto». Con varios: «<fila> por <columna>: 3 estudios, 2 de evaluación de impacto y 1 de
+    estudio de caso». `[NEEDS CLARIFICATION: la forma con varios niveles no la fija flujos.md.]`
+    """
+    total = sum(n for _, n in por_nivel)
+    if total == 0:
+        detalle = rotulo_cajon_vacio(con_filtros)
+    elif len(por_nivel) == 1:
+        (nombre, n) = por_nivel[0]
+        detalle = f"{_estudios(n)}, {_pieza_de_nivel(nombre, n, con_cuenta=False)}"
+    else:
+        piezas = [_pieza_de_nivel(nombre, n, con_cuenta=True) for nombre, n in por_nivel]
+        detalle = f"{_estudios(total)}, {_unir(piezas)}"
+    return _armar("mapa.etiqueta.cajon", fila=fila, columna=columna, detalle=detalle)
+
+
+def pendientes_del_mapa(refs: Sequence[RefFila]) -> str:
+    """«6 estudios empíricos aún no entran al mapa: N.º 10, 11, 13, 15, 16 y 24. Según la regla de
+    la hoja Instrucciones, un estudio empírico entra al mapa cuando tiene la intervención y al menos
+    una dimensión marcada.» (F-001-2, FR-002-17).
+
+    Los N.º van en el orden en que llegan (el del archivo); un documento sin N.º se nombra por su
+    fila. Sin estudios pendientes no hay texto: `ValueError` (la vista no llama a esta función).
+    """
+    if not refs:
+        raise ValueError("no hay estudios empíricos pendientes: no hay texto de pendientes")
+    numeros = [r.numero for r in refs if r.numero is not None]
+    filas = [str(r.fila) for r in refs if r.numero is None]
+    quienes: list[str] = []
+    if numeros:
+        quienes.append(_armar("mapa.pendientes.numeros", numeros=_unir(numeros)))
+    if filas:
+        clave = "mapa.pendientes.filas_una" if len(filas) == 1 else "mapa.pendientes.filas_varias"
+        quienes.append(_armar(clave, filas=_unir(filas)))
+    datos = {"quienes": " y ".join(quienes), "regla": CATALOGO["mapa.pendientes.regla"]}
+    if len(refs) == 1:
+        return _armar("mapa.pendientes.uno", **datos)
+    return _armar("mapa.pendientes.varios", n=len(refs), **datos)

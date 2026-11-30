@@ -126,6 +126,7 @@ andamiaje (arquitectura §6). Las rutas de abajo usan la forma de archivo; si el
 
 ```text
 src/egm/
+├── lectura.py           # M05 egm.lectura (amplía: nivel fuera de la lista se lee como «Sin nivel», T-002-51)
 ├── filtros.py           # M06 egm.filtros (crea)
 ├── conteo.py            # M07 egm.conteo (amplía: filtro y desglose por nivel)
 ├── textos.py            # M10 egm.textos (amplía: rótulos del mapa, resumen de filtros)
@@ -149,11 +150,11 @@ tests/
 └── navegador/           # pruebas en navegador automatizado (marca `navegador`, plan 001)
 
 data/fixtures/
-└── 002_*.xlsx, 002_definiciones.txt   # generados por M23
+└── 002_*.xlsx, 002_definiciones.txt, 002_definiciones_7x9.txt   # generados por M23
 ```
 
 **Decisión de estructura**: el plan usa solo módulos de la lista cerrada de la arquitectura §6 y la tabla §6.4: crea
-M06, M12 y M20; amplía M07, M10, M14, M15, M17, M18, M19, M22 y M23; usa M01, M04, M05 y M13. No toca M02, M03, M08,
+M06, M12 y M20; amplía M05, M07, M10, M14, M15, M17, M18, M19, M22 y M23; usa M01, M04 y M13. No toca M02, M03, M08,
 M09, M11, M16 ni M21. La carpeta `tests/navegador/` no es un módulo; la fijó el plan 001.
 
 ### Quién hace cada tarea
@@ -172,11 +173,11 @@ M09, M11, M16 ni M21. La carpeta `tests/navegador/` no es un módulo; la fijó e
 **Propósito**: preparar lo que la feature necesita y aún no existe. Supone cerrado el plan 001 hasta su historia de
 carga y sesión (ver «Dependencias con otros planes»).
 
-- [ ] T-002-01 [IMP] Crear los archivos vacíos de los módulos que el plan crea (M06, M12, M20) y las carpetas de
+- [x] T-002-01 [IMP] Crear los archivos vacíos de los módulos que el plan crea (M06, M12, M20) y las carpetas de
   plantillas y pruebas que el plan agrega, con la forma que fijó el plan 001. Requisitos: —. Módulos: M06, M12, M20. Archivos:
   `src/egm/filtros.py`, `src/egm/definiciones.py`, `app/exportacion.py`, `tests/unit/`, `tests/integracion/`,
   `tests/propiedades/`, `tests/navegador/`.
-- [ ] T-002-02 [P] [IMP] Ampliar el constructor M23 con los fixtures del plan, cada uno con su tabla de esperados escrita
+- [x] T-002-02 [P] [IMP] Ampliar el constructor M23 con los fixtures del plan, cada uno con su tabla de esperados escrita
   a mano en su docstring a partir del contrato, y generarlos en `data/fixtures/`. Ningún fixture copia cifras de la
   lámina 7 ni toca `data/raw/`. Requisitos: NFR-000-06 (soporte), SC-002-01, SC-002-03. Módulos: M23. Archivos: `tests/constructor.py`,
   `data/fixtures/002_*.xlsx`.
@@ -188,7 +189,7 @@ carga y sesión (ver «Dependencias con otros planes»).
   | FX-03 `002_7x9.xlsx` | 7 intervenciones y 9 dimensiones, con nombres largos | US-002-1.4, NFR-000-05, NFR-000-06 |
   | FX-04 `002_orden.xlsx` | Lista de intervenciones y columnas de dimensión en orden no alfabético | US-002-1.7 |
   | FX-05 `002_sin_estudios.xlsx` | Matriz aceptada sin ningún estudio en el mapa | caso borde «ningún estudio en el mapa» |
-  | FX-06 `002_fuentes.xlsx` | 3 estudios del mapa: 2 Territorial y 1 Académica; lista de 3 tipos de fuente | US-002-4.1, 4.2, 4.6, caso borde «0 de N» |
+  | FX-06 `002_fuentes.xlsx` | 3 estudios del mapa: 2 Territorial y 1 Académica; lista de 3 tipos de fuente | US-002-4.1, 4.2, 4.6, caso borde «0 de N», P-002-72 (sin pendientes) |
   | FX-07 `002_fuentes_metodologias.xlsx` | Estudios de fuente Académica, Institucional y Territorial y de tres metodologías, con combinaciones conocidas | US-002-4.3, 4.8 |
   | FX-08 `002_anios.xlsx` | Estudios de 2010, 2015 y 2020, y uno con año no reconocido | US-002-4.4, caso borde de año |
   | FX-09 `002_niveles_sin_nivel.xlsx` | Estudios del mapa de dos niveles y uno sin nivel | US-002-4.5, 4.11 |
@@ -201,12 +202,13 @@ carga y sesión (ver «Dependencias con otros planes»).
   | FX-16 `002_nivel_nuevo.xlsx` | Un quinto nivel agregado a la lista | caso borde «nivel nuevo», NFR-000-06 |
   | FX-17 `002_definiciones.txt` | Archivo de definiciones sintético en el formato de ADR-004, punto 4, con una intervención y una dimensión definidas y otras sin definición | US-002-3.1, 3.2 |
   | FX-18 `002_burbujas_grandes.xlsx` | Una celda con 1 000 estudios de evaluación de impacto y 12 de estudio de caso, otra con 1 y otra con 5 | FR-002-02 (tope del radio), NFR-000-05 |
+  | FX-19 `002_definiciones_7x9.txt` | Archivo de definiciones sintético en el formato de ADR-004, punto 4, que define una intervención y una dimensión de FX-03, marcadas como texto sintético, y deja sin definir las otras 6 intervenciones y 8 dimensiones. `[NEEDS CLARIFICATION: nombre exacto del archivo, lo fija el implementador al generarlo]` | US-002-3.2 |
 
-- [ ] T-002-03 [P] [IMP] Ampliar las estrategias de propiedades de M23: matrices al azar con categorías conocidas
+- [x] T-002-03 [P] [IMP] Ampliar las estrategias de propiedades de M23: matrices al azar con categorías conocidas
   (tipos de fuente, metodologías, niveles con y sin «Sin nivel», años con extremos y no reconocidos, campos vacíos) y
   selecciones de filtro al azar sobre las opciones de cada control. Requisitos: SC-002-01, SC-002-03. Módulos: M23. Archivos:
   `tests/constructor.py`.
-- [ ] T-002-04 [IMP] Comprobar que el navegador automatizado y la revisión automática de accesibilidad que fijó el
+- [x] T-002-04 [IMP] Comprobar que el navegador automatizado y la revisión automática de accesibilidad que fijó el
   plan 001 corren contra la aplicación local; si no están, detenerse y reportarlo. Requisitos: NFR-000-04, SC-002-04.
   Módulos: — (entorno). Archivos: ninguno nuevo.
 
@@ -227,15 +229,17 @@ aplicado en la sesión. Todas las historias lo usan.
 | P-002-02 | propiedades | SC-002-01; invariantes del contrato §5 | estrategias de T-002-03 | Para toda celda, la suma del desglose por nivel es igual a su conteo; $S_\varphi(i,j) \le S(i,j)$; $\sum_{i,j} S(i,j) \ge N$; con `SIN_FILTRO`, `mapa`, `conjuntos` y `evaluacion_impacto` dan lo mismo que en el plan 001; con cualquier filtro, $\lvert M_\varphi \rvert \le \lvert M \rvert$ y $S^{IE}_\varphi(i,j) \le S^{IE}(i,j)$ |
 | P-002-03 | unit | FR-002-15, FR-002-19 | FX-06 | Una sesión nueva tiene el filtro aplicado `SIN_FILTRO`; `aplicar_filtro` lo guarda y otra sesión no lo ve |
 
-- [ ] T-002-05 [IMP] Escribir P-002-01 y P-002-02 en `tests/unit/test_conteo_mapa.py` y
+- [x] T-002-05 [IMP] Escribir P-002-01 y P-002-02 en `tests/unit/test_conteo_mapa.py` y
   `tests/propiedades/test_mapa_filtro.py`, y P-002-03 en `tests/unit/test_sesiones_filtro.py`.
 
 ### Implementación de la base
 
-- [ ] T-002-06 [IMP] Crear en M06 el tipo `Filtro` (cuatro controles, `None` = no activo) y `SIN_FILTRO`, con la
-  interfaz pública de la arquitectura. Requisitos: FR-002-11, FR-002-19. Pruebas: P-002-02. Módulos: M06. Archivos: `src/egm/filtros.py`.
-- [ ] T-002-07 [IMP] Ampliar M07 para que `conjuntos`, `mapa` y `evaluacion_impacto` reciban `filtro: Filtro = SIN_FILTRO` (arquitectura §6.1; el plan 001 las deja sin ese parámetro) y para que `mapa` entregue, por celda, el desglose por nivel en el orden de la lista de niveles con «Sin nivel» al final, y `estudios` ($n$) y `total` ($N$) como `Conteo`. Con `SIN_FILTRO`, las tres dan lo mismo que en el plan 001. Requisitos: FR-002-03, FR-002-13, SC-002-01; soporte de FR-003-06 y FR-003-14 (plan 003). Pruebas: P-002-01, P-002-02. Módulos: M07. Archivos: `src/egm/conteo.py`.
-- [ ] T-002-08 [IMP] Ampliar M15 con el filtro aplicado por sesión (`aplicar_filtro`), con `SIN_FILTRO` al crear o
+- [x] T-002-06 [IMP] Crear en M06 el tipo `Filtro` (cuatro controles, `None` = no activo) y `SIN_FILTRO`, con la
+  interfaz pública de la arquitectura. Crea también `cumple_estudio` (conjunción; celda vacía que no cumple un filtro
+  activo, salvo «Sin nivel»; año no reconocido; NC-INT-2), porque T-002-07 lo necesita. Requisitos: FR-002-10,
+  FR-002-11, FR-002-12 (parte), FR-002-19. Pruebas: P-002-01, P-002-02. Módulos: M06. Archivos: `src/egm/filtros.py`.
+- [x] T-002-07 [IMP] Ampliar M07 para que `conjuntos`, `mapa` y `evaluacion_impacto` reciban `filtro: Filtro = SIN_FILTRO` (arquitectura §6.1; el plan 001 las deja sin ese parámetro) y para que `mapa` entregue, por celda, el desglose por nivel en el orden de la lista de niveles con «Sin nivel» al final, y `estudios` ($n$) y `total` ($N$) como `Conteo`. Con `SIN_FILTRO`, las tres dan lo mismo que en el plan 001. Con filtro, `conjuntos` filtra $E$, $M$ y $P$ (con `cumple_estudio`) y deja $R$ sin filtrar hasta el plan 003, que lo amplía con `cumple_documento` (T-003-53 y T-003-54; COR-021). Requisitos: FR-002-03, FR-002-13, SC-002-01; soporte de FR-003-06 y FR-003-14 (plan 003). Pruebas: P-002-01, P-002-02. Módulos: M07. Archivos: `src/egm/conteo.py`.
+- [x] T-002-08 [IMP] Ampliar M15 con el filtro aplicado por sesión (`aplicar_filtro`), con `SIN_FILTRO` al crear o
   reemplazar la sesión. Requisitos: FR-002-15, FR-002-19, FR-001-29 (US-001-4.10, NC-P002-1). Pruebas: P-002-03, P-002-36. Módulos: M15. Archivos: `app/sesiones.py`.
 
 **Punto de control**: base lista; pruebas P-002-01 a P-002-03 en verde. El implementador se detiene y resume.
@@ -272,36 +276,34 @@ lectura, navegable con teclado.
 | P-002-69 | unit | FR-002-02, NFR-000-10 | ninguno (función del radio con valores de $n$) | Para $n$ = 1, 5, 7, 8, 10, 1 000 y 100 000, el radio es 10, $10\sqrt5$, $10\sqrt7$, 28, 28, 28 y 28 px. Nunca supera 28 y nunca disminuye al crecer $n$. Solo desde 8 queda marcado como saturado. El tope es el 35 % del menor de `--cajon-ancho` y `--cajon-alto` que declara la hoja de estilo de `app/estaticos/` |
 | P-002-70 | unit | FR-002-02, NFR-000-10, FR-002-16 | FX-18, FX-01 | Con FX-18, las burbujas de 1 000 y de 12 están marcadas como saturadas y las de 1 y 5 no. La leyenda lleva la nota de tamaño máximo del catálogo, y el SVG de `imagen_mapa` usa los mismos radios y la misma nota. Con FX-01, ninguna burbuja está saturada y la nota no aparece |
 | P-002-71 | navegador | FR-002-02, FR-002-03, NFR-000-05 | FX-18 | A 360 px y a 1440 px, ninguna burbuja ni ningún número se sale de su cajón y las burbujas de un mismo cajón no se solapan |
-| P-002-72 | integración | FR-002-17 (texto de pendientes de `flujos.md` F-001-2) | FX-A y un fixture sin empíricos pendientes | Con FX-A, la página del mapa muestra antes de la cajonera «6 estudios empíricos aún no entran al mapa: N.º 10, 11, 13, 15, 16 y 24.» y la frase de la regla de la hoja Instrucciones de F-001-2, en el orden de V2; sin empíricos pendientes, ese texto no aparece |
+| P-002-72 | integración | FR-002-17 (texto de pendientes de `flujos.md` F-001-2) | FX-A y FX-06 (`002_fuentes.xlsx`, sin empíricos pendientes) | Con FX-A, la página del mapa muestra antes de la cajonera «6 estudios empíricos aún no entran al mapa: N.º 10, 11, 13, 15, 16 y 24.» y la frase de la regla de la hoja Instrucciones de F-001-2, en el orden de V2; sin empíricos pendientes, ese texto no aparece |
 
-`[NEEDS CLARIFICATION: qué fixture sin pendientes; lo elige T-002-02]`
-
-- [ ] T-002-09 [P] [US-002-1] [IMP] Escribir P-002-04, P-002-07, P-002-09 a P-002-11, P-002-18 y P-002-72 en `tests/integracion/test_mapa.py`.
-- [ ] T-002-10 [P] [US-002-1] [IMP] Escribir P-002-05, P-002-06, P-002-08, P-002-12, P-002-13, P-002-15, P-002-16, P-002-69 y P-002-70 en
+- [x] T-002-09 [P] [US-002-1] [IMP] Escribir P-002-04, P-002-07, P-002-09 a P-002-11, P-002-18 y P-002-72 en `tests/integracion/test_mapa.py`.
+- [x] T-002-10 [P] [US-002-1] [IMP] Escribir P-002-05, P-002-06, P-002-08, P-002-12, P-002-13, P-002-15, P-002-16, P-002-69 y P-002-70 en
   `tests/unit/test_vista_mapa.py`, y P-002-14 en `tests/propiedades/test_vista_mapa.py`.
-- [ ] T-002-11 [P] [US-002-1] [IMP] Escribir P-002-17 y P-002-19 en `tests/navegador/test_mapa_teclado.py`, y P-002-71 en `tests/navegador/test_mapa_burbujas.py`. P-002-19 cubre NFR-000-17 (US-001-5.4; NC-P002-1).
+- [x] T-002-11 [P] [US-002-1] [IMP] Escribir P-002-17 y P-002-19 en `tests/navegador/test_mapa_teclado.py`, y P-002-71 en `tests/navegador/test_mapa_burbujas.py`. P-002-19 cubre NFR-000-17 (US-001-5.4; NC-P002-1).
 
 ### Implementación de la historia 1
 
-- [ ] T-002-12 [US-002-1] [IMP] Ampliar M10 con los rótulos del mapa: «ningún estudio registrado», su nota («nadie ha estudiado
+- [x] T-002-12 [US-002-1] [IMP] Ampliar M10 con los rótulos del mapa: «ningún estudio registrado», su nota («nadie ha estudiado
   ese cruce o no se ha encontrado», brecha provisional), «ningún estudio registrado con los filtros activos», «Sin
   nivel», el aviso de mapa sin estudios y la plantilla de la etiqueta accesible de cada cajón, de usted y sin jerga.
   Requisitos: FR-002-04, FR-002-14, NFR-000-08. Pruebas: P-002-11, P-002-15. Módulos: M10. Archivos: `src/egm/textos.py`.
-- [ ] T-002-13 [US-002-1] [IMP] Implementar `vista_mapa` en M17: filas y columnas en el orden del esquema; por celda, una burbuja
+- [x] T-002-13 [US-002-1] [IMP] Implementar `vista_mapa` en M17: filas y columnas en el orden del esquema; por celda, una burbuja
   por nivel presente con su número, su clase de nivel por posición en la lista (derivada para un nivel nuevo, propia
   para «Sin nivel») y su radio como número con $r = \min(r_{\text{base}}\sqrt{n},\ r_{\max})$, $r_{\max}$ = 35 % del lado menor del cajón (COR-017), con el tamaño del SVG derivado del mismo radio y la marca de saturación; la nota de la leyenda cuando alguna burbuja está saturada, con su texto en M10; número de dimensiones para el ancho; rótulos y
-  etiqueta accesible; avisos de lectura del plan 001 antes de la cajonera, con el texto de los estudios empíricos que aún no entran al mapa (la lista $P$ de `conteo.conjuntos`; nada si está vacía; COR-018). Reemplaza el modelo de vista provisional de resultado de T-001-66 (NC-P001-1), que se retira. Requisitos: FR-002-01 a FR-002-04,
+  etiqueta accesible; avisos de lectura del plan 001 antes de la cajonera, con el texto de los estudios empíricos que aún no entran al mapa (la lista $P$ de `conteo.conjuntos(corpus)` con `SIN_FILTRO`, de modo que el aviso no desaparece al filtrar; nada si está vacía; COR-018, COR-021). Reemplaza el modelo de vista provisional de resultado de T-001-66 (NC-P001-1), que se retira. Requisitos: FR-002-01 a FR-002-04,
   FR-002-17, NFR-000-06, NFR-000-10. Pruebas: P-002-04 a P-002-14, P-002-16, P-002-69, P-002-70, P-002-72. Módulos: M17. Archivos: `app/presentacion.py`, `src/egm/textos.py` (la nota de la leyenda y el texto de pendientes).
-- [ ] T-002-14 [US-002-1] [DF] Escribir la plantilla de la página del mapa y el fragmento de la cajonera en M18, desde
+- [x] T-002-14 [US-002-1] [DF] Escribir la plantilla de la página del mapa y el fragmento de la cajonera en M18, desde
   `mapa.html` y `tokens.css`: SVG con el radio y su tamaño como atributos (la hoja de estilo no fija el tamaño de la burbuja), número debajo de la burbuja cuando no cabe al lado, nota de tamaño máximo en la leyenda, patrón `grid` de WAI-ARIA, contorno discontinuo del cajón
   vacío (`--contorno-vacio`), «Sin nivel» con borde doble, nivel nuevo con la trama derivada, columna de intervenciones
   fija y desplazamiento lateral dentro del recuadro a 360 px, modo claro y oscuro; sin estilos en línea y sin número fijo
   de columnas: el ancho sale del número de dimensiones. Requisitos: FR-002-02, FR-002-03, NFR-000-05, NFR-000-10,
   NFR-000-13. Pruebas: P-002-06, P-002-07, P-002-16, P-002-71. Módulos: M18. Archivos: `app/plantillas/`, `app/estaticos/`.
-- [ ] T-002-15 [US-002-1] [DF] Implementar en M19 el teclado de la cajonera (foco itinerante, flechas, Inicio, Fin, Ctrl+Inicio,
+- [x] T-002-15 [US-002-1] [DF] Implementar en M19 el teclado de la cajonera (foco itinerante, flechas, Inicio, Fin, Ctrl+Inicio,
   Ctrl+Fin, Intro y Espacio) con atributos `data-egm-*`. Requisitos: NFR-000-04, SC-002-04. Pruebas: P-002-17. Módulos: M19. Archivos:
   `app/cliente/`.
-- [ ] T-002-16 [US-002-1] [IMP] Convertir en M14 la ruta `GET /vista/resultado` del plan 001 en la ruta del mapa (plan 001, R-2 y
+- [x] T-002-16 [US-002-1] [IMP] Convertir en M14 la ruta `GET /vista/resultado` del plan 001 en la ruta del mapa (plan 001, R-2 y
   NC-P001-1): toma de la sesión el resultado y el filtro aplicado y devuelve la página del mapa con la cabecera, los
   avisos y el colofón del plan 001. Desde esta tarea, una carga aceptada (`POST /carga`), la recuperación de la sesión
   al recargar (`GET /`, E9) y «Volver al mapa» de E2, E3 y E10 con matriz previa llevan al mapa; no queda ninguna vista
@@ -343,20 +345,22 @@ legible y «n de N».
 | P-002-36 | integración | US-001-4.10, parte del mapa (NC-P002-1) | FX-06 y FX-07 | Con un filtro aplicado, una carga nueva válida deja el mapa del archivo nuevo sin filtros y ningún filtro activo; la parte del tablero la prueba el plan 003 (P-003-66) |
 | P-002-37 | propiedades | SC-002-03, SC-002-01 | estrategias de T-002-03 | En todas las combinaciones de filtros de una matriz sintética, «n de N» y cada celda coinciden con un recálculo independiente escrito en la prueba desde las fórmulas del contrato §5 ($S_\varphi$, $n$ sobre $M$, $N = \lvert M \rvert$) |
 | P-002-38 | navegador | US-001-5.5 (NC-P002-1) | FX-06 | A 44 minutos sin interacción, pulsar un filtro reinicia la cuenta y la sesión no termina a los 45 |
+| P-002-73 | integración | US-002-4.11, FR-002-12, SC-002-03, contrato §9 (nivel fuera de la lista; COR-022) | CB-10 `cb10_fuera_de_lista.xlsx` (plan 001) | El N.º 6, de nivel «Nivel fuera de lista», se lee como «Sin nivel» (el valor sigue en la advertencia de lectura, sin corregirlo). La entrada «Sin nivel» aparece en las opciones del filtro de nivel y en la leyenda. Con el filtro de nivel que oculta solo «Informe de proyecto» (quedan los demás niveles y «Sin nivel»), el N.º 6 sigue en el mapa y en «n de N»; al ocultar «Sin nivel» sale. Cifras y celdas coinciden con un recálculo independiente desde el contrato §5 y §9 |
 
 - [ ] T-002-17 [P] [US-002-4] [IMP] Escribir P-002-23, P-002-24, P-002-28, P-002-30 a P-002-33 y P-002-35 en
   `tests/unit/test_filtros.py`, y P-002-37 en `tests/propiedades/test_filtros.py`.
-- [ ] T-002-18 [P] [US-002-4] [IMP] Escribir P-002-20 a P-002-22, P-002-26, P-002-27, P-002-34 y P-002-36 en
+- [ ] T-002-18 [P] [US-002-4] [IMP] Escribir P-002-20 a P-002-22, P-002-26, P-002-27, P-002-34, P-002-36 y P-002-73 en
   `tests/integracion/test_filtros_mapa.py`.
 - [ ] T-002-19 [P] [US-002-4] [IMP] Escribir P-002-25, P-002-29 y P-002-38 en `tests/navegador/test_filtros.py`. P-002-38 cubre NFR-000-17 (US-001-5.5; NC-P002-1).
 
 ### Implementación de la historia 4
 
-- [ ] T-002-20 [US-002-4] [IMP] Implementar en M06 `opciones`, `normalizar`, `cumple_estudio` y `activos`: valores de la lista o,
+- [ ] T-002-51 [US-002-4] [IMP] Implementar en M05 la regla del contrato §9 para el nivel de evidencia: un nivel que no está en la lista de niveles se lee como `SIN_NIVEL`, igual que el vacío y el que empieza por «No aplica» (hoy `Documento.nivel` conserva el valor, `src/egm/lectura.py`, alrededor de las líneas 395-397), de modo que `Documento.nivel`, el desglose de `mapa` (M07) y el filtro de nivel (M06) coincidan. La advertencia de valor fuera de lista conserva el valor tal cual y no se corrige la matriz (no cambia el texto de `advertencia.valor_fuera_de_lista`). Actualiza `tests/unit/test_lectura.py` (alrededor de la línea 813), que hoy exige `documento.nivel == "Nivel fuera de lista"`, para que exija `SIN_NIVEL` y que la advertencia conserve el valor. Va antes de T-002-20, que lo supone en `opciones`. Se numera aquí sin renumerar las tareas existentes (COR-022). Requisitos: FR-002-12, US-002-4.11, SC-002-03. Pruebas: P-002-73. Módulos: M05, M06. Archivos: `src/egm/lectura.py`, `tests/unit/test_lectura.py`.
+- [ ] T-002-20 [US-002-4] [IMP] Implementar en M06 `opciones`, `normalizar` y `activos`: valores de la lista o,
   sin lista, los presentes; nivel con «Sin nivel» cuando haya estudios del mapa sin nivel o con nivel «No aplica…», o
   documentos no empíricos (FR-002-12, decisión del 21-nov-2026); rango de años con los años reconocidos de la matriz;
-  regla de activo del contrato §5; celda vacía que no cumple un filtro activo, salvo «Sin nivel»; conjunción. Un estudio
-  empírico pendiente sin nivel no se trata como «Sin nivel» (NC-INT-2). Requisitos: FR-002-09 a FR-002-13, FR-002-19.
+  regla de activo del contrato §5. Un estudio empírico pendiente sin nivel no se trata como «Sin nivel» (NC-INT-2).
+  Completa `cumple_estudio` (creado en T-002-06) si las pruebas de la historia 4 lo piden. Requisitos: FR-002-09 a FR-002-13, FR-002-19.
   Pruebas: P-002-23, P-002-24, P-002-28, P-002-30 a P-002-33, P-002-35, P-002-37. Módulos: M06. Archivos: `src/egm/filtros.py`.
 - [ ] T-002-21 [US-002-4] [IMP] Ampliar M10 con el resumen legible de los filtros aplicados («Mostrando solo …: n de N estudios
   del mapa»), el mensaje de mapa vacío por filtros y el texto fijo de E6 junto a los botones. Requisitos: FR-002-13,
@@ -440,7 +444,7 @@ el mismo filtro.
 | ID prueba | Tipo | Verifica | Fixture | Esperado |
 |---|---|---|---|---|
 | P-002-49 | unit | US-002-3.1, FR-002-08 | FX-17 | La definición de una intervención y la de una dimensión se devuelven tal cual; el nombre se empareja tras quitar espacios en los extremos (ADR-004, punto 4) |
-| P-002-50 | unit | US-002-3.2, FR-002-08 | FX-17 y FX-03 | Una categoría sin encabezado en el archivo devuelve «no disponible» y el mapa se dibuja completo |
+| P-002-50 | unit | US-002-3.2, FR-002-08 | FX-19 y FX-03 | Las dos categorías definidas devuelven su texto, las demás «no disponible», y el mapa de 7 × 9 se dibuja completo (63 celdas) |
 | P-002-51 | integración | US-002-3.3, FR-002-08 | sin archivo de definiciones | Todo encabezado muestra «definición no disponible» y el mapa sigue funcionando; la configuración sin ruta de definiciones no falla |
 | P-002-52 | integración | US-002-3.1, FR-002-08 | FX-17 | Seleccionar el nombre de una fila muestra en el margen su texto, sin alteraciones |
 
@@ -581,7 +585,7 @@ Del **plan 001** (se ejecuta antes que este, un plan a la vez; este plan no lo r
 - M04 `egm.esquema`: `Esquema` con `dimensiones`, `intervenciones`, `niveles`, `tipos_fuente` y `metodologias`
   (`Lista` con su origen). · pendiente
 - M05 `egm.lectura`: `Documento` con `anio`, `tipo_fuente`, `metodologia`, `intervenciones`, `dimensiones`, `nivel`,
-  `estado` y `textos`. · pendiente
+  `estado` y `textos`. Este plan le agrega leer como `SIN_NIVEL` un nivel que no está en la lista (T-002-51; COR-022). · pendiente
 - M07 `egm.conteo`: `conjuntos`, `mapa` y `evaluacion_impacto`, sin el parámetro de filtro. Este plan les agrega
   `filtro: Filtro = SIN_FILTRO` y el desglose por nivel (T-002-07). · pendiente
 - M13 `egm.procesamiento.procesar`. · pendiente

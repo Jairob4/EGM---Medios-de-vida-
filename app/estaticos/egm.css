@@ -11,7 +11,7 @@
    recurso externo y ningún estilo en línea; todo vive aquí.
 
    Lo que agregan los planes siguientes (basta con ir sumando secciones):
-   plan 002: filtros, leyenda, cajonera, ficha, notas al margen;
+   plan 002: leyenda y cajonera (T-002-14, hecho); filtros, ficha, notas al margen (siguen);
    plan 003: cifras clave, conclusiones, tablas de composición.
    El ancho de la cajonera nunca fija un número de columnas (NFR-000-06).
    ========================================================================== */
@@ -194,6 +194,91 @@ button, input { font: inherit; color: inherit; }
 .colofon-logo img { display: block; height: 56px; width: auto; max-width: 100%; }
 .colofon-logo--placa { display: inline-block; padding: var(--e-1); background: var(--placa-logo); border-radius: var(--radio-papel); }
 
+/* --- Leyenda del mapa (FR-002-02, FR-002-04, FR-002-12, NFR-000-10) --------------
+   Cada nivel va con su muestra (relleno y borde propios) y su número: el color nunca es lo único. */
+.leyenda h2 { font-size: var(--t-3); margin: 0 0 var(--e-1); }
+.leyenda p { max-width: var(--medida); margin: 0 0 var(--e-1); }
+.leyenda-cuenta { color: var(--tinta-media); font-variant-numeric: var(--cifras); overflow-wrap: anywhere; }
+.leyenda-niveles { list-style: none; margin: var(--e-1) 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--e-1) var(--e-3); }
+.leyenda-niveles li { display: flex; align-items: center; gap: var(--e-1); min-width: 0; overflow-wrap: anywhere; }
+.muestra { display: inline-block; width: 18px; height: 18px; border-radius: 50%; flex: none; }
+.muestra--vacio { width: 26px; border-radius: var(--radio-papel); border: 2px dashed var(--contorno-vacio); background: var(--cajon); }
+.muestra.nivel-1 { background: var(--nivel-1-relleno); border: var(--nivel-1-borde); }
+.muestra.nivel-2 { background: var(--nivel-2-relleno); border: var(--nivel-2-borde); }
+.muestra.nivel-3 { background: var(--nivel-3-relleno); border: var(--nivel-3-borde); }
+.muestra.nivel-4 { background: var(--nivel-4-relleno); border: var(--nivel-4-borde); }
+.muestra.sin-nivel { background: var(--sin-nivel-relleno); border: var(--sin-nivel-borde); }
+.muestra.nivel-derivado { background: var(--nivel-derivado-relleno); border: var(--nivel-derivado-borde); }
+.aviso-pendientes { margin: var(--e-1) 0 0; }
+
+/* --- Cajonera (FR-002-01 a FR-002-04, NFR-000-05, NFR-000-06; patrón «grid» de WAI-ARIA) ---
+   El ancho sale del número de dimensiones: la plantilla pone `span="<n>"` en el <col> de las
+   dimensiones y aquí solo se da el ancho de UNA columna; la hoja nunca fija un número de columnas.
+   En diseño de tabla fijo, el ancho de la tabla es el mayor entre el 100 % y la suma de sus
+   columnas: en pantallas angostas la suma gana y el desplazamiento lateral queda dentro del recuadro
+   (la página no se desplaza), con la columna de intervenciones fija (sticky). */
+.cajonera-marco {
+  overflow-x: auto; max-width: 100%;
+  scroll-padding-left: var(--rotulos-ancho);
+  border: 1px solid var(--rayado); border-radius: var(--radio-papel);
+}
+.cajonera { border-collapse: separate; border-spacing: 4px; width: 100%; table-layout: fixed; }
+.cajonera col.rotulos { width: var(--rotulos-ancho); }
+.cajonera col.dimension { width: var(--cajon-ancho); }
+.cajonera th, .cajonera td { padding: 0; vertical-align: middle; }
+/* Todos los cajones de una fila miden lo mismo que el más alto: el td fija una altura mínima y el cajón la llena. */
+.cajonera td[role="gridcell"] { height: var(--cajon-alto); }
+.cajonera th[scope="col"] {
+  font-weight: 700; font-size: 0.875rem; text-align: center; padding: var(--e-1) 2px;
+  overflow-wrap: anywhere; hyphens: auto;
+}
+.cajonera th[scope="row"] {
+  position: sticky; left: 0; z-index: 1; background: var(--papel);
+  text-align: left; padding: 0 var(--e-1) 0 var(--e-1); font-weight: 700; overflow-wrap: anywhere; hyphens: auto;
+}
+.cajonera .esquina {
+  position: sticky; left: 0; z-index: 2; background: var(--papel);
+  text-align: left; font-weight: 500; color: var(--tinta-media); padding-left: var(--e-1);
+}
+/* El cajón crece según su contenido: dos burbujas del tamaño máximo no caben en 92 × 80 px y el cajón
+   se alarga (P-002-71). Nada se sale de él y las burbujas de un mismo cajón no se solapan. */
+.cajon {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; align-content: center;
+  gap: var(--e-1); width: 100%; height: 100%; min-height: var(--cajon-alto); padding: 6px;
+  background: var(--cajon); color: var(--tinta);
+  border: 2px solid transparent; border-radius: var(--radio-papel);
+  cursor: pointer; text-align: center; font: inherit;
+}
+.cajon:hover { border-color: var(--tinta-media); }
+.cajon:focus-visible { outline: 3px solid var(--foco); outline-offset: 1px; }
+/* Brecha provisional: contorno discontinuo, nunca rojo (el rojo es solo la selección actual). */
+.cajon--vacio { border: 2px dashed var(--contorno-vacio); }
+.rotulo-vacio { font-size: 0.875rem; line-height: 1.2; color: var(--tinta-media); overflow-wrap: anywhere; }
+/* Selección actual: la línea de cabecera de la ficha, además de un borde más oscuro y más grueso. */
+.cajonera [aria-selected="true"] > .cajon {
+  border-color: var(--tinta); box-shadow: inset 0 4px 0 var(--cabecera);
+}
+.burbuja-grupo { display: inline-flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 2px 4px; max-width: 100%; }
+.cifra { font-weight: 700; font-size: var(--t-texto); font-variant-numeric: var(--cifras); line-height: 1.2; }
+/* El número va como contenido generado (ver _cajonera.html): no forma parte del texto del botón. */
+.cifra::before { content: attr(data-egm-numero); }
+
+/* Burbujas en SVG: el radio y el tamaño llegan como atributos (r, width, height, viewBox); aquí solo
+   el relleno y el trazo por nivel, con los tokens (NFR-000-10: relleno + estilo de borde + número). */
+svg.burbuja { display: block; flex: none; overflow: visible; }
+svg.burbuja circle { stroke-width: 2; }
+svg.burbuja .nivel-1 { fill: var(--nivel-1-relleno); stroke: var(--tinta); }
+svg.burbuja .nivel-2 { fill: var(--nivel-2-relleno); stroke: var(--tinta-media); }
+svg.burbuja .nivel-3 { fill: var(--nivel-3-relleno); stroke: var(--tinta-media); }
+svg.burbuja .nivel-4 { fill: none; stroke: var(--tinta-media); stroke-dasharray: 2 3; }
+/* «Sin nivel»: borde doble (dos líneas separadas por un filete del color del cajón). */
+svg.burbuja circle.sin-nivel { fill: none; stroke: var(--tinta-media); stroke-width: 5; }
+svg.burbuja .sin-nivel-medio { fill: none; stroke: var(--cajon); stroke-width: 1.5; }
+/* Nivel nuevo del archivo: trama derivada (NFR-000-06); el patrón vive en _cajonera.html. */
+svg.burbuja .nivel-derivado { fill: url(#trama-derivada); stroke: var(--tinta-media); }
+.trama-linea { stroke: var(--tinta-media); stroke-width: 2; }
+.trama { position: absolute; width: 0; height: 0; overflow: hidden; }
+
 /* --- Pantallas angostas (desde 360 px): la página nunca se desplaza en horizontal -- */
 @media (max-width: 599px) {
   main { padding: var(--e-2) var(--e-2) var(--e-6); }
@@ -203,6 +288,14 @@ button, input { font: inherit; color: inherit; }
 
 /* --- Colores forzados del sistema (alto contraste de Windows) ------------- */
 @media (forced-colors: active) {
+  .cajon { border-color: CanvasText; }
+  .cajon--vacio, .muestra--vacio { border-color: GrayText; }
+  .cajonera [aria-selected="true"] > .cajon { border-color: Highlight; box-shadow: inset 0 4px 0 Highlight; }
+  svg.burbuja .nivel-1, svg.burbuja .nivel-2, svg.burbuja .nivel-3 { fill: CanvasText; stroke: CanvasText; }
+  svg.burbuja .nivel-4, svg.burbuja circle.sin-nivel { stroke: CanvasText; }
+  svg.burbuja .nivel-derivado { fill: url(#trama-derivada); stroke: CanvasText; }
+  .trama-linea { stroke: CanvasText; }
+  svg.burbuja .sin-nivel-medio { stroke: Canvas; }
   .boton--principal { border: 2px solid ButtonText; }
   .mensaje, .estado-carga:not(:empty), .estado-pagina:not(:empty) { border-left-color: CanvasText; }
   .aviso-inactividad { border-color: CanvasText; background: Canvas; color: CanvasText; }

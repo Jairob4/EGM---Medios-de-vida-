@@ -393,9 +393,10 @@ Tipos comunes (en `egm.modelo`): `RefFila`, `Conteo`, `EstadoDocumento`, `Enfoqu
       crudos: DatosCrudos                      # lo necesario para explicar diferencias con la hoja (texto «1», espacios, G=H)
   ```
 - **Precisión** (COR-018): `DatosCrudos.con_espacios` dice qué roles traían espacios en los extremos, no cuál de las dos celdas de intervención; la semántica de la hoja lo toma de la advertencia `ESPACIOS_EN_LOS_EXTREMOS` de esa fila en `Corpus.advertencias`, que guarda el texto de la celda tal cual. Sin esa advertencia, no se descuenta.
+- **Precisión** (COR-022): M05 lee como `SIN_NIVEL` el nivel de evidencia vacío, el que empieza por «No aplica» y el que no está en la lista de niveles (contrato §9; FR-002-12), para que `Documento.nivel` coincida con el desglose de `mapa` (M07) y con el filtro de nivel (M06). La advertencia de valor fuera de lista conserva el valor tal cual, con su N.º y su columna; la matriz no se corrige.
 - **Cubre**: FR-001-06, FR-001-10, FR-001-12, FR-001-13, FR-001-24, FR-002-07 (textos tal cual), FR-003-07
   (enfoque), NFR-000-06.
-- **Planes**: 001.
+- **Planes**: 001 (crea), 002 (amplía: nivel fuera de lista como `SIN_NIVEL`, COR-022).
 
 #### M06 `egm.filtros`
 - **Responsabilidad**: semántica de los cuatro filtros (contrato §5): opciones de cada control (valores de la lista o,
@@ -429,7 +430,7 @@ Tipos comunes (en `egm.modelo`): `RefFila`, `Conteo`, `EstadoDocumento`, `Enfoqu
   extensión de la red). Siempre estudios distintos (ADR-001).
 - **Interfaz pública**:
   ```python
-  def conjuntos(corpus: Corpus, filtro: Filtro = SIN_FILTRO) -> Conjuntos      # R, E, M, P como Conteo
+  def conjuntos(corpus: Corpus, filtro: Filtro = SIN_FILTRO) -> Conjuntos      # R, E, M, P como Conteo; con filtro, R sin filtrar en el plan 002 y filtrado con cumple_documento desde el 003
   def mapa(esquema: Esquema, corpus: Corpus, filtro: Filtro = SIN_FILTRO) -> Mapa
   @dataclass(frozen=True)
   class Mapa:
@@ -443,7 +444,7 @@ Tipos comunes (en `egm.modelo`): `RefFila`, `Conteo`, `EstadoDocumento`, `Enfoqu
   def semantica_hoja(esquema, corpus, filas: range, variante: VarianteHoja) -> ConteosHoja        # T1, T2, t, t^IE (enteros)
   def coocurrencias(esquema, corpus, filtro=SIN_FILTRO) -> Coocurrencias                          # pares con su Conteo
   ```
-- **Tipos** (COR-018): `Clave = tuple[str, str]` (intervención, dimensión); `Conjuntos(r, e, m, p)`, cada uno un `Conteo`; `Celda(conteo)` en el plan 001 (el plan 002 agrega `por_nivel`); `VarianteHoja` con `ESTANDAR`, `TEXTO_1_COMO_MARCA` y `SIN_QUITAR_ESPACIOS`, acumulativas en el orden de ADR-002, punto 3; `ConteosHoja(t1, t2, t, t_ie, t4)` en enteros, con `t2` y `t_ie` en `None` sin ancla de evaluación de impacto.
+- **Tipos** (COR-018): `Clave = tuple[str, str]` (intervención, dimensión); `Conjuntos(r, e, m, p)`, cada uno un `Conteo`; con filtro, `e`, `m` y `p` se acotan con `cumple_estudio` y `r` queda sin filtrar en el plan 002, y desde el plan 003 `r` se filtra con `cumple_documento` (COR-021); `Celda(conteo)` en el plan 001 (el plan 002 agrega `por_nivel`); `VarianteHoja` con `ESTANDAR`, `TEXTO_1_COMO_MARCA` y `SIN_QUITAR_ESPACIOS`, acumulativas en el orden de ADR-002, punto 3; `ConteosHoja(t1, t2, t, t_ie, t4)` en enteros, con `t2` y `t_ie` en `None` sin ancla de evaluación de impacto.
 - **Sin ancla de evaluación de impacto**: `evaluacion_impacto` devuelve `None` y `por_intervencion(..., solo_ie=True)` lanza `ValueError`; quien las llame comprueba antes `Esquema.anclas.evaluacion_impacto` (FR-003-22).
 - **`por_nivel`** es $T_4(\ell)$ con $\ell \in \mathcal{L}$ (contrato §5) y no trae la entrada «Sin nivel»; esa entrada sale del desglose por nivel que agrega el plan 002 (T-002-07).
 - **Cubre**: FR-001-07, FR-001-08, FR-001-09, FR-001-11, FR-001-13 (lista de pendientes), FR-001-14 (conteos que se
@@ -710,7 +711,7 @@ Tipos comunes (en `egm.modelo`): `RefFila`, `Conteo`, `EstadoDocumento`, `Enfoqu
 | M02 `egm.archivo` | crea | — | — |
 | M03 `egm.libro` | crea | — | — |
 | M04 `egm.esquema` | crea | usa | usa |
-| M05 `egm.lectura` | crea | usa | usa |
+| M05 `egm.lectura` | crea | amplía | usa |
 | M06 `egm.filtros` | — | crea | amplía |
 | M07 `egm.conteo` | crea | amplía | amplía |
 | M08 `egm.verificacion` | crea | — | — |

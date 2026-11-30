@@ -3,7 +3,7 @@
   FR-001-24; US-001-2.1 a 2.16, US-001-3.1 a 3.17; flujos.md §3 (F-001-2, F-001-3).
 
   Va antes de cualquier cifra, en este orden fijo: primero el resultado de la verificación (en negrita), luego las
-  advertencias en un desplegable y por último las notas. Los textos los arma M10 (verificacion, advertencia y nota);
+  advertencias en un desplegable, las notas y, en el mapa, el texto de los estudios empíricos pendientes. Los textos los arma M10 (verificacion, advertencia y nota);
   esta plantilla no los escribe ni los cuenta. Con las advertencias vacías no se dibuja el desplegable; con las notas
   vacías no se dibuja la lista. Nunca nombra una tabla no comparable de la hoja EGM.
 
@@ -16,6 +16,9 @@
       avisos.advertencias           : tuple[str, ...]   una advertencia legible por elemento (egm.textos.advertencia),
                                             en el orden que entrega el núcleo
       avisos.notas                  : tuple[str, ...]   una nota por elemento (egm.textos.nota)
+      avisos.pendientes             : str | None   solo en el mapa (plan 002, FR-002-17): «6 estudios empíricos aún no
+                                            entran al mapa: N.º …» con la regla de la hoja Instrucciones; es el último
+                                            párrafo de V2 y ya viene escrito por M10. Con None no se dibuja
 
   Ganchos de prueba: p.aviso-verificacion[data-resultado], details.avisos-advertencias, ul.avisos-notas.
 -#}
@@ -38,5 +41,8 @@
     <li>{{ texto }}</li>
 {%- endfor %}
   </ul>
+{%- endif %}
+{%- if avisos.pendientes %}
+  <p class="aviso-pendientes">{{ avisos.pendientes }}</p>
 {%- endif %}
 </section>

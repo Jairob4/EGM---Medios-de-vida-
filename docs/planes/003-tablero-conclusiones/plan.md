@@ -439,11 +439,16 @@ implementador se detiene y resume.
 ### Implementación de la historia 3
 
 - [ ] T-003-53 [US-003-3] Implementar `cumple_documento`: un documento no empírico cumple el filtro de nivel como «Sin
-  nivel»; un empírico pendiente sin nivel no (NC-INT-2); los demás controles como `cumple_estudio`. Requisitos:
+  nivel»; un empírico pendiente sin nivel no (NC-INT-2); los demás controles como `cumple_estudio`. Con esta función,
+  `conjuntos` filtra también $R$ (T-003-54; COR-021). Requisitos:
   FR-003-14. Pruebas: P-003-50, P-003-51. Módulos: M06. Archivos: `src/egm/filtros`.
 - [ ] T-003-54 [US-003-3] Aplicar el filtro en `cifras_clave` y `conclusiones`: $n$ y $N$ por tipo de elemento y caso
-  «sin_estudios_filtro». Requisitos: FR-003-13, FR-003-14, FR-003-16. Pruebas: P-003-52, P-003-53, P-003-55.
-  Módulos: M09 (consume M06, M07). Archivos: `src/egm/conclusiones`.
+  «sin_estudios_filtro». Amplía `conjuntos` (M07) para que filtre también $R$ con `cumple_documento`; el $N$ de
+  documentos sale de `conjuntos(corpus).r` y el $n$, de `conjuntos(corpus, filtro).r`. Se actualiza la prueba de
+  `tests/unit/test_conteo_mapa.py` que hoy fija $R$ sin filtrar (plan 002, T-002-07; COR-021).
+  `[NEEDS CLARIFICATION: qué hace un documento «Sin tipo de documento válido» con el filtro de nivel en las cifras de documentos; la matriz vigente tiene 0]`.
+  Requisitos: FR-003-13, FR-003-14, FR-003-16. Pruebas: P-003-52, P-003-53, P-003-55.
+  Módulos: M09, M07 (consume M06). Archivos: `src/egm/conclusiones`, `src/egm/conteo`.
 - [ ] T-003-55 [US-003-3] Escribir en el catálogo las variantes con filtro de cada plantilla (rótulo con filtros activos,
   «Ningún estudio cumple estos filtros.», «n de N»), sin «brecha». Requisitos: FR-003-15, FR-003-16, NFR-000-08.
   Pruebas: P-003-53, P-003-54, P-003-35. Módulos: M10. Archivos: `src/egm/textos`.
@@ -552,7 +557,9 @@ Se consumen por su interfaz pública de la arquitectura §6; este plan no las re
   «difiere»; herramientas de navegador automatizado y de revisión de accesibilidad (ADR-003, punto 8) · pendiente.
 - Plan 002 → M06 `Filtro`, `SIN_FILTRO`, `opciones` (con la entrada «Sin nivel» también por documentos no empíricos,
   FR-002-12), `normalizar`, `cumple_estudio`, `activos` · pendiente. Este plan agrega solo `cumple_documento`.
-- Plan 002 → M07 `mapa` y `evaluacion_impacto` con filtro, y desglose por nivel de cada celda · pendiente.
+- Plan 002 → M07 `mapa` y `evaluacion_impacto` con filtro, y desglose por nivel de cada celda · pendiente. `conjuntos`
+  con filtro llega del plan 002 filtrando $E$, $M$ y $P$ con `cumple_estudio` y dejando $R$ sin filtrar; este plan lo
+  amplía para que filtre también $R$ con `cumple_documento` (T-003-54; COR-021).
 - Plan 002 → M10 rótulos del mapa («ningún estudio registrado», «… con los filtros activos», «Sin nivel») · pendiente.
 - Plan 002 → M15 `aplicar_filtro`; M14 rutas «Actualizar vista» y «Restablecer»; M17 `vista_mapa` y modelo de filtros
   (resumen, «n de N»); M18 fragmentos de cajonera y filtros; M19 teclado de la cajonera · pendiente.

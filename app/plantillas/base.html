@@ -11,7 +11,8 @@
 
   Recursos (todos locales, sin estilos ni guiones en línea; ADR-003, punto 6):
     /estaticos/tokens.css, /estaticos/egm.css, /estaticos/fuentes/*.woff2   (app/estaticos)
-    /estaticos/cliente/htmx.min.js, /estaticos/cliente/egm.js               (app/cliente, M19)
+    /estaticos/cliente/htmx.min.js, /estaticos/cliente/egm.js,
+    /estaticos/cliente/cajonera.js                                           (app/cliente, M19)
 
   Ganchos para M19 (guion propio):
     #estado-pagina[data-egm-texto-recuperando]  E9 «Recuperando su sesión.». Región de estado (role="status") vacía
@@ -37,6 +38,7 @@
 <link rel="stylesheet" href="/estaticos/egm.css">
 <script src="/estaticos/cliente/htmx.min.js" defer></script>
 <script src="/estaticos/cliente/egm.js" defer></script>
+<script src="/estaticos/cliente/cajonera.js" defer></script>
 </head>
 <body>
 <a class="saltar" href="#contenido">Saltar al contenido</a>

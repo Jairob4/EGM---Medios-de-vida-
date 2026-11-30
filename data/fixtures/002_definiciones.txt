@@ -1,0 +1,8 @@
+# Intervención A
+Definición sintética de la intervención A, escrita solo para la prueba.
+Segunda línea de la definición.
+
+#   Dimensión 1   
+Definición sintética de la dimensión 1.
+
+Segundo párrafo, con tilde: acción.

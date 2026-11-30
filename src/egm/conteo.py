@@ -3,9 +3,13 @@
 Parte del plan 001 (T-001-25): `conjuntos` ($R$, $E$, $M$, $P$), `mapa` ($S$, $n$ y $N$),
 `evaluacion_impacto` ($S^{IE}$), `por_intervencion` ($u$, $u^{IE}$), `por_nivel` ($T_4$) y
 `semantica_hoja` ($T_1$, $T_2$, $t$, $t^{IE}$ y $T_4$ de la hoja `EGM`, solo para la
-verificación; T-001-45 le agrega las variantes que explican las diferencias, ADR-002 punto 3). El
-parámetro `filtro` y el desglose por nivel de cada celda llegan con el plan 002; las
-coocurrencias, con el 003.
+verificación; T-001-45 le agrega las variantes que explican las diferencias, ADR-002 punto 3).
+
+Plan 002 (T-002-07): `conjuntos`, `mapa` y `evaluacion_impacto` reciben `filtro: Filtro =
+SIN_FILTRO` (con `SIN_FILTRO` dan lo mismo que en el plan 001) y cada celda del mapa trae el
+desglose por nivel (FR-002-03). Con filtro, $S_\\varphi(i, j)$ cuenta los estudios que cumplen
+`egm.filtros.cumple_estudio`; $n = |\\{r \\in M : \\varphi(r)\\}|$ y $N = |M|$ sin filtro
+(contrato §5). Las coocurrencias llegan con el plan 003.
 
 Reglas (NFR-000-02, FR-001-11): todo número que muestra la herramienta es un `Conteo` armado con
 las filas que lo producen, en el orden del archivo y sin repetidos, y siempre cuenta **estudios
@@ -29,8 +33,10 @@ from dataclasses import dataclass, field
 from enum import Enum, auto
 from types import MappingProxyType
 
+from egm.filtros import SIN_FILTRO, Filtro, cumple_estudio
 from egm.modelo import (
     ESPACIOS_EN_LOS_EXTREMOS,
+    SIN_NIVEL,
     Conteo,
     Corpus,
     Documento,
@@ -80,9 +86,17 @@ class Conjuntos:
 
 @dataclass(frozen=True, slots=True)
 class Celda:
-    """Una celda del mapa: $S(i, j)$ con los estudios distintos que la producen (FR-001-11)."""
+    """Una celda del mapa: $S_\\varphi(i, j)$ con los estudios distintos que la producen.
+
+    Sin filtro es $S(i, j)$ (FR-001-11). `por_nivel` reparte esos mismos estudios por nivel de
+    evidencia (FR-002-03): una entrada por cada nivel del esquema, en el orden de su lista, y
+    «Sin nivel» al final; los niveles sin estudios traen un `Conteo` vacío. Cada estudio está en
+    una sola entrada, de modo que la suma de las entradas es igual al conteo de la celda.
+    """
 
     conteo: Conteo
+    por_nivel: tuple[tuple[str, Conteo], ...] = ()
+    """Desglose por nivel: (nivel, conteo); `()` si la celda se armó sin desglose."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -96,7 +110,8 @@ class Mapa:
     celdas: Mapping[Clave, Celda] = field(hash=False)
     """Todas las combinaciones (intervención, dimensión), también las que valen 0."""
     estudios: Conteo
-    """$n = |M|$ sin filtro: estudios distintos del mapa."""
+    """$n = |\\{r \\in M : \\varphi(r)\\}|$: estudios distintos del mapa que cumplen el filtro
+    (sin filtro, $n = N$)."""
     total: Conteo
     """$N = |M|$: total sin filtrar de estudios del mapa."""
 
@@ -190,6 +205,27 @@ def _celdas_de_s(
     return filas
 
 
+def _celdas_por_nivel(
+    esquema: Esquema, documentos: Iterable[Documento]
+) -> Mapping[Clave, Mapping[str, list[RefFila]]]:
+    """Las filas de cada $S(i, j)$ repartidas por nivel: los niveles del esquema y «Sin nivel».
+
+    Un documento cuyo nivel no está en la lista del esquema (un valor fuera de lista, que el lector
+    advierte) se reparte en «Sin nivel»: no tiene un nivel de evidencia reconocido.
+    """
+    niveles = (*esquema.niveles, SIN_NIVEL)
+    filas: dict[Clave, dict[str, list[RefFila]]] = {
+        clave: {nivel: [] for nivel in niveles} for clave in _claves(esquema)
+    }
+    for documento in documentos:
+        nivel = documento.nivel if documento.nivel in esquema.niveles else SIN_NIVEL
+        for i in documento.intervenciones:
+            for j in documento.dimensiones:
+                if (i, j) in filas:
+                    filas[(i, j)][nivel].append(documento.ref)
+    return filas
+
+
 def _sin_ancla_de_impacto() -> ValueError:
     return ValueError("el esquema no tiene ancla de evaluación de impacto")
 
@@ -199,51 +235,74 @@ def _sin_ancla_de_impacto() -> ValueError:
 # --------------------------------------------------------------------------------------------
 
 
-def conjuntos(corpus: Corpus) -> Conjuntos:
+def conjuntos(corpus: Corpus, filtro: Filtro = SIN_FILTRO) -> Conjuntos:
     """$R$, $E$, $M$ y $P$ del contrato §5 como `Conteo` (FR-001-07, FR-001-13).
 
     $R$ son todos los documentos; $E$ los de tipo empírico; $M$ los empíricos con intervención y
     al menos una dimensión en 1; $P = E \\setminus M$, los empíricos pendientes.
+
+    Con `filtro`, $E$, $M$ y $P$ quedan en los estudios que cumplen `cumple_estudio` (FR-002-11).
+    $R$ no se filtra aquí: qué documentos no empíricos cumplen un filtro lo decide
+    `cumple_documento`, que llega con el plan 003 (FR-003-14).
     """
     documentos = corpus.documentos
+    estudios = [d for d in documentos if cumple_estudio(d, filtro)]
     return Conjuntos(
         r=_refs(documentos),
-        e=_refs(d for d in documentos if _es_empirico(d)),
-        m=_refs(d for d in documentos if d.estado is EstadoDocumento.EN_EL_MAPA),
-        p=_refs(d for d in documentos if d.estado is EstadoDocumento.EMPIRICO_PENDIENTE),
+        e=_refs(d for d in estudios if _es_empirico(d)),
+        m=_refs(d for d in estudios if d.estado is EstadoDocumento.EN_EL_MAPA),
+        p=_refs(d for d in estudios if d.estado is EstadoDocumento.EMPIRICO_PENDIENTE),
     )
 
 
-def mapa(esquema: Esquema, corpus: Corpus) -> Mapa:
-    """El mapa sin filtro: $S(i, j)$ en cada celda, $n$ y $N$ (FR-001-07, FR-001-08, FR-001-09).
+def mapa(esquema: Esquema, corpus: Corpus, filtro: Filtro = SIN_FILTRO) -> Mapa:
+    """El mapa: $S_\\varphi(i, j)$ en cada celda, con su desglose por nivel, $n$ y $N$.
 
-    Hay una celda por cada intervención y dimensión del esquema, también las que valen 0 (un 0 es
-    «ningún estudio registrado»). Un estudio entra en todas las celdas de sus intervenciones y sus
-    dimensiones, pero $n$ y $N$ cuentan estudios distintos y nunca son la suma de las celdas.
+    Sin filtro, $S(i, j)$ (FR-001-07, FR-001-08, FR-001-09). Hay una celda por cada intervención y
+    dimensión del esquema, también las que valen 0 (un 0 es «ningún estudio registrado»). Un
+    estudio entra en todas las celdas de sus intervenciones y sus dimensiones, pero $n$ y $N$
+    cuentan estudios distintos y nunca son la suma de las celdas. Con `filtro`, solo entran los
+    estudios que lo cumplen: $n = |\\{r \\in M : \\varphi(r)\\}|$, mientras que $N = |M|$ no cambia
+    (FR-002-13).
     """
     en_el_mapa = [d for d in corpus.documentos if d.estado is EstadoDocumento.EN_EL_MAPA]
-    filas = _celdas_de_s(esquema, en_el_mapa)
-    total = _refs(en_el_mapa)
+    elegidos = [d for d in en_el_mapa if cumple_estudio(d, filtro)]
+    filas = _celdas_de_s(esquema, elegidos)
+    por_nivel = _celdas_por_nivel(esquema, elegidos)
+    celdas = {
+        clave: Celda(
+            conteo=Conteo(tuple(refs)),
+            por_nivel=tuple((nivel, Conteo(tuple(r))) for nivel, r in por_nivel[clave].items()),
+        )
+        for clave, refs in filas.items()
+    }
     return Mapa(
         intervenciones=esquema.intervenciones,
         dimensiones=esquema.dimensiones,
-        celdas={clave: Celda(Conteo(tuple(refs))) for clave, refs in filas.items()},
-        estudios=total,
-        total=total,
+        celdas=celdas,
+        estudios=_refs(elegidos),
+        total=_refs(en_el_mapa),
     )
 
 
-def evaluacion_impacto(esquema: Esquema, corpus: Corpus) -> Mapping[Clave, Conteo] | None:
-    """$S^{IE}(i, j)$: estudios empíricos de nivel «evaluación de impacto» (FR-001-07).
+def evaluacion_impacto(
+    esquema: Esquema, corpus: Corpus, filtro: Filtro = SIN_FILTRO
+) -> Mapping[Clave, Conteo] | None:
+    """$S^{IE}_\\varphi(i, j)$: estudios empíricos de nivel «evaluación de impacto» (FR-001-07).
 
-    `None` si el esquema no tiene ancla de evaluación de impacto (contrato §4.1): entonces
-    $S^{IE}$ no se calcula, y un `None` nunca es 0. Con ancla hay una entrada por cada
-    intervención y dimensión, también las de 0.
+    Sin filtro es $S^{IE}(i, j)$. `None` si el esquema no tiene ancla de evaluación de impacto
+    (contrato §4.1): entonces $S^{IE}$ no se calcula, y un `None` nunca es 0. Con ancla hay una
+    entrada por cada intervención y dimensión, también las de 0. Con `filtro`, solo cuentan los
+    estudios que lo cumplen.
     """
     ancla = esquema.anclas.evaluacion_impacto
     if ancla is None:
         return None
-    de_impacto = [d for d in corpus.documentos if _es_empirico(d) and d.nivel == ancla]
+    de_impacto = [
+        d
+        for d in corpus.documentos
+        if _es_empirico(d) and d.nivel == ancla and cumple_estudio(d, filtro)
+    ]
     filas = _celdas_de_s(esquema, de_impacto)
     return MappingProxyType({clave: Conteo(tuple(refs)) for clave, refs in filas.items()})
 

@@ -327,7 +327,7 @@ $$1.96\sqrt{\frac{0.25}{100}} \approx 0.098 \le 0.10.$$
 | Empírico sin intervención | En $E$, no en $M$; se lista como pendiente |
 | Empírico con intervención y sin dimensiones | En $E$, no en $M$; la columna «Total estudios» de la hoja sí lo cuenta |
 | Empírico con la intervención principal vacía y la secundaria diligenciada | En $M$ por su secundaria si tiene al menos una dimensión en 1; sin advertencia por esa razón |
-| Estudio del mapa sin nivel de evidencia o con un nivel que empieza por `No aplica` | Se muestra como «Sin nivel», con entrada propia en la leyenda; con el filtro de nivel activo, solo sale al ocultar esa entrada (FR-002-12). Provisional |
+| Estudio del mapa sin nivel de evidencia, con un nivel que empieza por `No aplica` o con un nivel que no está en la lista | Se muestra como «Sin nivel», con entrada propia en la leyenda; con el filtro de nivel activo, solo sale al ocultar esa entrada (FR-002-12). Provisional |
 | Documento no empírico, en las cifras de documentos del tablero | Se trata como «Sin nivel»; con el filtro de nivel activo, solo sale al ocultar esa entrada (FR-003-14) |
 | $G_r = H_r$ | Advertencia; la herramienta lo cuenta una vez y la hoja dos |
 | No empírico con intervención distinta de «No aplica» | No entra en $E$; advertencia |

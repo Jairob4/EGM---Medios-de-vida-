@@ -1,0 +1,66 @@
+{#-
+  La cajonera del mapa (V3): una tabla con el patrón «grid» de WAI-ARIA. M18, T-002-14. Cubre: FR-002-01 a FR-002-04;
+  NFR-000-04, NFR-000-05, NFR-000-06, NFR-000-08, NFR-000-10; US-002-1.1 a 1.4; flujos.md F-002-1; boceto mapa.html.
+
+  Fragmento: lo incluye mapa.html (y lo reutilizará el intercambio del filtro, plan 002, historia 4). Esta plantilla
+  solo dibuja lo que entrega M17; no cuenta, no suma y no escribe textos de datos.
+
+  Campos del contexto:
+    vista : VistaMapa   ver app/presentacion.py (contrato con esta plantilla)
+      vista.columnas, vista.filas[*].celdas[*].burbujas[*]   las filas y columnas en el orden del archivo
+      vista.numero_de_dimensiones                            ancho de la cajonera: va como atributo `span` del <col>,
+                                                             nunca como un número de columnas en la hoja de estilo
+      celda.etiqueta   nombre accesible del cajón; celda.rotulo   texto visible del cajón vacío
+      burbuja.tamano / .caja / .centro / .radio              atributos del SVG (la hoja de estilo no fija el tamaño)
+
+  El número escrito junto a cada burbuja se dibuja con `content: attr(data-egm-numero)` (egm.css, `.cifra::before`) y no
+  como texto del botón: el nombre accesible del cajón ya lo dice entero («2 estudios, 1 de … y 1 de …») y, con varias
+  burbujas, los números sueltos («1 1») no son una parte contigua de ese nombre, lo que axe señala como «label-content-
+  name-mismatch» (WCAG 2.5.3). Con un solo número por cajón no habría diferencia.
+
+  Foco itinerante: el primer cajón lleva tabindex="0" y los demás "-1"; el guion (app/cliente/cajonera.js) mueve el
+  «0» con las flechas. Sin estilos en línea (ADR-003, punto 6).
+
+  Ganchos para M19 (cajonera.js):
+    table[data-egm-cajonera]   la cajonera; el guion atiende el teclado dentro de ella
+    button[data-egm-cajon]     un cajón; lleva data-egm-fila y data-egm-columna (posiciones desde 0) para la URL por
+                               posición. Al elegirlo, el guion marca aria-selected="true" en su celda y avisa con el
+                               evento «egm:cajon» (los planes siguientes colocan la ficha en el margen)
+-#}
+<svg class="trama" width="0" height="0" aria-hidden="true" focusable="false">
+  <defs>
+    <pattern id="trama-derivada" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <line class="trama-linea" x1="0" y1="0" x2="0" y2="5"/>
+    </pattern>
+  </defs>
+</svg>
+<div class="cajonera-marco">
+<table class="cajonera" role="grid" aria-label="{% if vista.con_filtros %}Mapa con los filtros activos: intervenciones por dimensión{% else %}Mapa: intervenciones por dimensión{% endif %}" aria-describedby="mapa-ayuda" data-egm-cajonera>
+<colgroup><col class="rotulos"><col class="dimension" span="{{ vista.numero_de_dimensiones }}"></colgroup>
+<tr role="row"><td class="esquina" role="columnheader">Intervención / dimensión</td>
+{%- for columna in vista.columnas %}
+<th scope="col" role="columnheader">{{ columna.nombre }}</th>
+{%- endfor %}
+</tr>
+{%- for fila in vista.filas %}
+<tr role="row"><th scope="row" role="rowheader">{{ fila.nombre }}</th>
+{%- for celda in fila.celdas %}
+<td role="gridcell" aria-selected="false"><button class="cajon{% if celda.vacia %} cajon--vacio{% endif %}" type="button" tabindex="{% if celda.fila == 0 and celda.columna == 0 %}0{% else %}-1{% endif %}" aria-label="{{ celda.etiqueta }}" data-egm-cajon data-egm-fila="{{ celda.fila }}" data-egm-columna="{{ celda.columna }}">
+{%- if celda.vacia -%}
+<span class="rotulo-vacio" aria-hidden="true">{{ celda.rotulo }}</span>
+{%- else -%}
+{%- for burbuja in celda.burbujas -%}
+<span class="burbuja-grupo"><svg class="burbuja" width="{{ burbuja.tamano }}" height="{{ burbuja.tamano }}" viewBox="{{ burbuja.caja }}" aria-hidden="true" focusable="false"><circle class="{{ burbuja.clase_nivel }}" cx="{{ burbuja.centro }}" cy="{{ burbuja.centro }}" r="{{ burbuja.radio }}"/>
+{%- if burbuja.clase_nivel == "sin-nivel" -%}
+<ellipse class="sin-nivel-medio" cx="{{ burbuja.centro }}" cy="{{ burbuja.centro }}" rx="{{ burbuja.radio }}" ry="{{ burbuja.radio }}"/>
+{%- endif -%}
+</svg><span class="cifra" aria-hidden="true" data-egm-numero="{{ burbuja.numero }}"></span></span>
+{%- endfor -%}
+{%- endif -%}
+</button></td>
+{%- endfor %}
+</tr>
+{%- endfor %}
+</table>
+</div>
+<p id="mapa-ayuda" class="leyenda-cuenta">{{ vista.ayuda }}</p>

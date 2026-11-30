@@ -1,0 +1,56 @@
+{#-
+  V3 El mapa de evidencias (la cajonera). M18, T-002-14. Cubre: US-002-1.1 a 1.7; FR-002-01 a FR-002-04, FR-002-17;
+  NFR-000-04, NFR-000-05, NFR-000-06, NFR-000-08, NFR-000-10, NFR-000-12, NFR-000-13, NFR-000-16; SC-002-01, SC-002-04;
+  flujos.md F-002-1 y estado E5; boceto docs/interfaz/bocetos/mapa.html.
+
+  Fragmento de GET /vista/resultado y de la respuesta aceptada de POST /carga (plan 002, T-002-16): htmx lo coloca en
+  <main id="contenido">, igual que inicio.html y que la vista provisional que reemplaza. Además actualiza la cabecera
+  corrida y el colofón por intercambio fuera de banda (oob.html). La página completa, con la cabecera y el colofón, la
+  dibuja base.html una sola vez en GET /; esta plantilla no la extiende (un documento completo dentro de #contenido
+  quedaría anidado).
+
+  Campos del contexto:
+    vista : VistaMapa   ver app/presentacion.py. Esta plantilla no cuenta, no suma ni escribe textos de datos.
+    cabecera, colofon   los de la vista, para oob.html (los coloca la ruta; aquí se repiten desde `vista` por si faltan)
+
+  Orden de la página: título, texto de lectura, «Antes de leer los resultados» (V2, con los pendientes al final), el
+  aviso de mapa sin estudios (E5) si corresponde, la leyenda y la cajonera. Los filtros, el margen con las fichas y las
+  definiciones llegan con las historias 2 a 4 del plan 002.
+
+  Textos fijos de esta plantilla: el párrafo de lectura (boceto mapa.html), el título de la leyenda y su texto de
+  introducción. El resto lo escribe M10 (egm.textos) y llega en `vista`.
+
+  Ganchos para M19: [data-egm-foco] en el h1 (el foco pasa al título de la vista tras una carga aceptada) y los de
+  _cajonera.html.
+-#}
+<title>{{ vista.titulo }}. Evidencias sobre medios de vida</title>
+<h1 tabindex="-1" data-egm-foco>{{ vista.titulo }}</h1>
+<div class="prosa">
+<p>Cada fila es una intervención y cada columna una dimensión de los medios de vida, en el orden de la matriz. El número de cada cajón es la cantidad de estudios distintos que tratan ese cruce. Un mismo estudio puede ocupar varios cajones.</p>
+</div>
+{% set avisos = vista.avisos %}
+{% include "avisos.html" %}
+{%- if vista.aviso_sin_estudios %}
+<div class="mensaje">
+<p>{{ vista.aviso_sin_estudios }}</p>
+</div>
+{%- endif %}
+<section class="leyenda" aria-labelledby="leyenda-titulo">
+  <h2 id="leyenda-titulo">Leyenda</h2>
+  <p class="leyenda-cuenta">Estudios del mapa por nivel de evidencia. Cada burbuja del mapa lleva, al lado, su número de estudios.</p>
+  <ul class="leyenda-niveles">
+{%- for nivel in vista.niveles %}
+    <li><span class="muestra {{ nivel.clase }}" aria-hidden="true"></span> {{ nivel.nombre }}: <span class="leyenda-cuenta">{{ nivel.numero }}</span></li>
+{%- endfor %}
+    <li><span class="muestra muestra--vacio" aria-hidden="true"></span> {{ vista.muestra_vacio }}</li>
+  </ul>
+{%- if vista.nota_tamano %}
+  <p class="leyenda-cuenta">{{ vista.nota_tamano }}</p>
+{%- endif %}
+</section>
+<section class="principal" aria-label="Mapa">
+{% include "_cajonera.html" %}
+</section>
+{% set cabecera = vista.cabecera %}
+{% set colofon = vista.colofon %}
+{% include "oob.html" %}

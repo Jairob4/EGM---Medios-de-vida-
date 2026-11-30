@@ -18,8 +18,9 @@ tras 45 minutos sin actividad o con un error de contrato en una carga nueva.
   ningún dato de la matriz, que esa ficha terminó por inactividad; el recuerdo se entrega una vez
   y no pasa de `_MAXIMO_DE_RECUERDOS` fichas.
 
-El filtro aplicado llega con el plan 002 (`aplicar_filtro`): `reemplazar` ya lo deja vacío,
-porque arma una sesión nueva solo con el resultado (FR-001-29).
+El filtro aplicado (plan 002, T-002-08) es el último que guardó `aplicar_filtro`: es de la sesión,
+ninguna otra lo ve, y vale `SIN_FILTRO` al crear la sesión y al reemplazar su resultado (FR-001-29;
+FR-002-15, FR-002-19). «Restablecer» lo vuelve a `SIN_FILTRO` con la misma operación.
 """
 
 import secrets
@@ -29,6 +30,7 @@ from datetime import datetime, timedelta
 from enum import StrEnum
 from typing import Final
 
+from egm.filtros import SIN_FILTRO, Filtro
 from egm.modelo import ResultadoLectura
 
 __all__ = [
@@ -69,10 +71,12 @@ class CausaFin(StrEnum):
 
 @dataclass(frozen=True, slots=True)
 class Sesion:
-    """Lo que guarda una sesión: el resultado de la lectura y la hora de su última actividad."""
+    """Lo que guarda una sesión: resultado, filtro aplicado y hora de su última actividad."""
 
     resultado: ResultadoLectura
     ultima_actividad: datetime
+    filtro: Filtro = SIN_FILTRO
+    """El filtro aplicado con «Actualizar vista»; `SIN_FILTRO` si no hay ninguno activo."""
 
 
 class AlmacenSesiones:
@@ -105,6 +109,17 @@ class AlmacenSesiones:
         if ficha in self._sesiones:
             self._sesiones[ficha] = Sesion(resultado, self._reloj())
             self._avisos_de_cierre.pop(ficha, None)
+
+    def aplicar_filtro(self, ficha: str, filtro: Filtro) -> None:
+        """Guarda el filtro aplicado de la sesión, en lugar del anterior (FR-002-15, FR-002-19).
+
+        Con `SIN_FILTRO` quita los filtros («Restablecer»). Solo cambia el filtro: el resultado y la
+        hora de la última actividad siguen igual (la actividad la cuenta la petición con la ficha).
+        Si la ficha no abre ninguna sesión, o la sesión ya venció, no hace nada.
+        """
+        sesion = self.obtener(ficha)
+        if sesion is not None:
+            self._sesiones[ficha] = replace(sesion, filtro=filtro)
 
     def obtener(self, ficha: str) -> Sesion | None:
         """La sesión de esa ficha, o `None` si no existe o ya terminó.

@@ -11,8 +11,8 @@ El radio es $r = \\min(r_{base}\\sqrt{n},\\ r_{max})$ con $r_{base} = 10$ px y $
 menor de `--cajon-ancho` y `--cajon-alto` de la hoja de estilo (P-002-69), que aquí se LEE del
 archivo `app/estaticos/tokens.css` y no se escribe a mano.
 
-Las pruebas marcadas `xfail` estricto dependen de piezas que aún no llegan (la exportación,
-T-002-39): al llegar pasarán y el `xfail` estricto obliga a quitar la marca.
+P-002-70 estuvo marcada `xfail` estricto hasta que llegó la exportación (T-002-39); ya pasa y se
+quitó la marca.
 """
 
 import math
@@ -31,6 +31,7 @@ from egm.filtros import SIN_FILTRO, Filtro
 from egm.modelo import SIN_NIVEL, ResultadoLectura
 from egm.procesamiento import procesar
 from tests import ayudas_web as web
+from tests.constructor import matriz_con_niveles_nuevos
 
 FECHA = datetime(2026, 11, 25, 9, 30)
 RAIZ = Path(__file__).resolve().parents[2]
@@ -226,15 +227,15 @@ def test_p_002_06_la_etiqueta_accesible_dice_ambos_conteos() -> None:
     assert not celda.vacia
 
 
-def test_p_002_06_la_leyenda_trae_una_entrada_por_nivel_y_sin_nivel_al_final() -> None:
-    """P-002-06, FR-002-12: la leyenda en el orden de la lista, con «Sin nivel» propia y al
-    final."""
+def test_p_002_06_la_leyenda_trae_una_entrada_por_nivel_en_el_orden_de_la_lista() -> None:
+    """P-002-06, FR-002-12: la leyenda en el orden de la lista. FX-02 no tiene estudios sin nivel
+    ni documentos no empíricos, así que la entrada «Sin nivel» no se ofrece (T-002-20; la leyenda
+    es el control de nivel y sus entradas son las opciones de M06)."""
     vista = _vista("002_niveles_celda.xlsx")
     assert [(n.nombre, n.clase, n.numero) for n in vista.niveles] == [
         (IE, "nivel-1", 2),
         (CASO, "nivel-2", 1),
         ("Informe de proyecto", "nivel-3", 0),
-        (SIN_NIVEL, "sin-nivel", 0),
     ]
     assert _numeros(vista.niveles[0].estudios) == [1, 2]
     assert _numeros(vista.niveles[1].estudios) == [3]
@@ -312,15 +313,72 @@ def test_p_002_13_el_quinto_nivel_sale_en_la_leyenda_con_la_clase_derivada() -> 
         (CASO, "nivel-2"),
         ("Informe de proyecto", "nivel-3"),
         ("Informe descriptivo/opinión", "nivel-4"),
-        ("Evaluación cualitativa sintética", "nivel-derivado"),
-        (SIN_NIVEL, "sin-nivel"),
-    ]
-    assert [n.numero for n in vista.niveles] == [1, 1, 0, 0, 1, 0]  # N.º 1, 3 y 2, a mano
+        ("Evaluación cualitativa sintética", "nivel-derivado-1"),
+    ]  # FX-16 no tiene estudios sin nivel ni documentos no empíricos: sin entrada «Sin nivel»
+    assert [n.numero for n in vista.niveles] == [1, 1, 0, 0, 1]  # N.º 1, 3 y 2, a mano
     nuevo = _celda(vista, A, D1)
     assert [(b.nivel, b.clase_nivel) for b in nuevo.burbujas] == [
         (IE, "nivel-1"),
-        ("Evaluación cualitativa sintética", "nivel-derivado"),
+        ("Evaluación cualitativa sintética", "nivel-derivado-1"),
     ]
+
+
+def _clases_de_niveles_nuevos(cantidad: int) -> list[str]:
+    """Las clases de la leyenda de la matriz con `cantidad` niveles nuevos (de la posición 5 en
+    adelante)."""
+    nombre = f"niveles_nuevos_{cantidad}.xlsx"
+    resultado = procesar(matriz_con_niveles_nuevos(cantidad), nombre, FECHA)
+    assert isinstance(resultado, ResultadoLectura)
+    vista = presentacion.vista_mapa(Sesion(resultado, FECHA, SIN_FILTRO), _config())
+    assert [n.nombre for n in vista.niveles[:4]] == [
+        IE,
+        CASO,
+        "Informe de proyecto",
+        "Informe descriptivo/opinión",
+    ]
+    assert [n.clase for n in vista.niveles[:4]] == ["nivel-1", "nivel-2", "nivel-3", "nivel-4"]
+    return [n.clase for n in vista.niveles[4:]]
+
+
+def test_p_002_13_los_derivados_son_cuatro_variantes_y_se_repiten_en_orden() -> None:
+    """P-002-13 · NFR-000-06, NFR-000-10, COR-025: K = 4 muestras derivadas; la de la posición $p
+    \\ge 5$ es $((p - 5) \\bmod 4) + 1$."""
+    assert presentacion.VARIANTES_DERIVADAS == 4
+    assert [presentacion.clase_derivada(p) for p in range(5, 13)] == [
+        f"nivel-derivado-{k}" for k in (1, 2, 3, 4, 1, 2, 3, 4)
+    ]
+    with pytest.raises(ValueError, match="posición"):
+        presentacion.clase_derivada(4)
+
+
+def test_p_002_13_dos_niveles_nuevos_llevan_clases_derivadas_distintas() -> None:
+    """P-002-13 · NFR-000-06, NFR-000-10, COR-025: con dos niveles nuevos (matriz sintética de
+    M23), el quinto y el sexto no comparten clase."""
+    clases = _clases_de_niveles_nuevos(2)
+    assert clases == ["nivel-derivado-1", "nivel-derivado-2"]
+    assert clases[0] != clases[1]
+
+
+def test_p_002_13_con_mas_de_cuatro_niveles_nuevos_las_clases_se_repiten_en_orden() -> None:
+    """P-002-13 · COR-025: seis niveles nuevos (posiciones 5 a 10) usan 1, 2, 3, 4, 1, 2."""
+    assert _clases_de_niveles_nuevos(6) == [
+        "nivel-derivado-1",
+        "nivel-derivado-2",
+        "nivel-derivado-3",
+        "nivel-derivado-4",
+        "nivel-derivado-1",
+        "nivel-derivado-2",
+    ]
+
+
+def test_p_002_13_las_burbujas_de_los_niveles_nuevos_usan_las_clases_de_la_leyenda() -> None:
+    """P-002-13 · NFR-000-10: la burbuja de un nivel nuevo lleva la misma clase que su entrada."""
+    resultado = procesar(matriz_con_niveles_nuevos(2), "niveles_nuevos_2.xlsx", FECHA)
+    assert isinstance(resultado, ResultadoLectura)
+    vista = presentacion.vista_mapa(Sesion(resultado, FECHA, SIN_FILTRO), _config())
+    burbujas = _celda(vista, A, D1).burbujas
+    assert [b.clase_nivel for b in burbujas[4:]] == ["nivel-derivado-1", "nivel-derivado-2"]
+    assert [b.clase_nivel for b in burbujas] == [n.clase for n in vista.niveles]
 
 
 def test_p_002_13_un_estudio_sin_nivel_lleva_la_clase_propia() -> None:
@@ -472,9 +530,6 @@ def test_p_002_70_el_tamano_no_depende_del_resto_de_la_vista_ni_de_los_filtros()
     assert (b_con.numero, b_con.radio, b_con.saturada) == (1_000, 28.0, True)
 
 
-@pytest.mark.xfail(
-    strict=True, reason="`imagen_mapa` (M20) llega con T-002-39, en la fase 7 del plan 002"
-)
 def test_p_002_70_el_svg_exportado_usa_los_mismos_radios_y_la_misma_nota() -> None:
     """P-002-70 · FR-002-16: `imagen_mapa` repite los radios del modelo y la nota de tamaño."""
     from app import exportacion

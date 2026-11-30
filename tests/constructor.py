@@ -2999,6 +2999,28 @@ def _fx16() -> bytes:
     return _regenerar_egm(matriz).a_bytes()
 
 
+def matriz_con_niveles_nuevos(cantidad: int) -> bytes:
+    """Matriz sintética con `cantidad` niveles nuevos tras los cuatro primeros (COR-025, P-002-13).
+
+    Lista de nivel: evaluación de impacto, estudio de caso, informe de proyecto, «Informe
+    descriptivo/opinión», «Nivel sintético 1» a «Nivel sintético <cantidad>» y «No aplica…».
+    Esperados a mano: un estudio por nivel, todos en (Intervención A, Dimensión 1); el N.º $k$ es
+    el del nivel de la posición $k$ de la lista (N.º 1 a $4 + $ `cantidad`).
+    """
+    nuevos = tuple(f"Nivel sintético {k}" for k in range(1, cantidad + 1))
+    todos = (
+        VALOR_IMPACTO,
+        "Estudio de caso",
+        "Informe de proyecto",
+        "Informe descriptivo/opinión",
+        *nuevos,
+    )
+    matriz = _vacia().con_lista(_NIVEL, (*todos, VALOR_NO_APLICA_NIVEL), modo="rango")
+    for numero, nivel in enumerate(todos, start=1):
+        matriz.agregar_fila(_estudio(numero, nivel=nivel))
+    return _regenerar_egm(matriz).a_bytes()
+
+
 def _fx17() -> bytes:
     """FX-17 `002_definiciones.txt`: archivo de definiciones en el formato de ADR-004, punto 4.
 

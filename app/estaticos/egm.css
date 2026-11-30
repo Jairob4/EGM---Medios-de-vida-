@@ -11,7 +11,7 @@
    recurso externo y ningún estilo en línea; todo vive aquí.
 
    Lo que agregan los planes siguientes (basta con ir sumando secciones):
-   plan 002: leyenda y cajonera (T-002-14, hecho); filtros, ficha, notas al margen (siguen);
+   plan 002: leyenda y cajonera (T-002-14, hecho); filtros y leyenda (T-002-24, hecho); ficha, notas al margen (siguen);
    plan 003: cifras clave, conclusiones, tablas de composición.
    El ancho de la cajonera nunca fija un número de columnas (NFR-000-06).
    ========================================================================== */
@@ -196,11 +196,7 @@ button, input { font: inherit; color: inherit; }
 
 /* --- Leyenda del mapa (FR-002-02, FR-002-04, FR-002-12, NFR-000-10) --------------
    Cada nivel va con su muestra (relleno y borde propios) y su número: el color nunca es lo único. */
-.leyenda h2 { font-size: var(--t-3); margin: 0 0 var(--e-1); }
-.leyenda p { max-width: var(--medida); margin: 0 0 var(--e-1); }
 .leyenda-cuenta { color: var(--tinta-media); font-variant-numeric: var(--cifras); overflow-wrap: anywhere; }
-.leyenda-niveles { list-style: none; margin: var(--e-1) 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--e-1) var(--e-3); }
-.leyenda-niveles li { display: flex; align-items: center; gap: var(--e-1); min-width: 0; overflow-wrap: anywhere; }
 .muestra { display: inline-block; width: 18px; height: 18px; border-radius: 50%; flex: none; }
 .muestra--vacio { width: 26px; border-radius: var(--radio-papel); border: 2px dashed var(--contorno-vacio); background: var(--cajon); }
 .muestra.nivel-1 { background: var(--nivel-1-relleno); border: var(--nivel-1-borde); }
@@ -208,8 +204,51 @@ button, input { font: inherit; color: inherit; }
 .muestra.nivel-3 { background: var(--nivel-3-relleno); border: var(--nivel-3-borde); }
 .muestra.nivel-4 { background: var(--nivel-4-relleno); border: var(--nivel-4-borde); }
 .muestra.sin-nivel { background: var(--sin-nivel-relleno); border: var(--sin-nivel-borde); }
-.muestra.nivel-derivado { background: var(--nivel-derivado-relleno); border: var(--nivel-derivado-borde); }
+.muestra.nivel-derivado-1 { background: var(--nivel-derivado-1-relleno); border: var(--nivel-derivado-1-borde); }
+.muestra.nivel-derivado-2 { background: var(--nivel-derivado-2-relleno); border: var(--nivel-derivado-2-borde); }
+.muestra.nivel-derivado-3 { background: var(--nivel-derivado-3-relleno); border: var(--nivel-derivado-3-borde); }
+.muestra.nivel-derivado-4 { background: var(--nivel-derivado-4-relleno); border: var(--nivel-derivado-4-borde); }
 .aviso-pendientes { margin: var(--e-1) 0 0; }
+
+/* --- Filtros y leyenda (FR-002-09 a FR-002-13, FR-002-19, NFR-000-04, NFR-000-10; T-002-24) ---
+   Un solo formulario con casillas reales. Cada grupo es un fieldset con su legend; la leyenda de nivel es
+   el grupo de nivel, con la muestra (relleno y borde) y la cuenta escritas junto a cada casilla. Las casillas
+   miden 24 px y cada fila al menos 44 px de alto (WCAG 2.5.8). Sin color como único indicador. */
+.filtros { border: 1px solid var(--tinta-media); border-radius: var(--radio-papel); padding: var(--e-2); margin: var(--e-3) 0 var(--e-2); }
+.filtros > summary { cursor: pointer; font-weight: 700; font-size: var(--t-texto); min-height: 44px; display: flex; align-items: center; overflow-wrap: anywhere; }
+.filtros-grupos { display: grid; gap: var(--e-2); grid-template-columns: minmax(0, 1fr); margin-top: var(--e-1); }
+.filtros-grupos > * { min-width: 0; }
+.filtros fieldset { border: 0; border-top: 1px solid var(--rayado); margin: 0; padding: var(--e-1) 0 0; min-width: 0; }
+.filtros legend { font-weight: 700; padding: 0 var(--e-1) 0 0; }
+.opcion { display: flex; align-items: center; gap: var(--e-1); min-height: 44px; overflow-wrap: anywhere; cursor: pointer; }
+.opcion input[type="checkbox"] { width: 24px; height: 24px; margin: 0; flex: none; accent-color: var(--tinta); cursor: pointer; }
+.opcion > span:not(.muestra) { min-width: 0; }
+.filtros fieldset > p { margin: var(--e-1) 0 0; max-width: var(--medida); }
+.anio { display: flex; flex-wrap: wrap; gap: var(--e-2); }
+.anio label { display: grid; gap: 2px; font-weight: 700; }
+.anio input {
+  width: 7em; min-height: 44px; padding: 0 var(--e-1); font-variant-numeric: var(--cifras); font-weight: 500;
+  border: 1px solid var(--tinta-media); border-radius: var(--radio-papel); background: var(--papel); color: var(--tinta);
+}
+.filtros-muestra { display: flex; align-items: center; gap: var(--e-1); max-width: var(--medida); margin: var(--e-2) 0 0; }
+.filtros-acciones { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-2); margin-top: var(--e-2); }
+.filtros-acciones .boton { min-height: 44px; }
+.filtros-e6 { margin: 0; flex: 1 1 18rem; max-width: var(--medida); color: var(--tinta-media); overflow-wrap: anywhere; }
+/* La frase de resumen: siempre visible, al lado del mapa que describe. Con filtros activos lleva además el filete grueso
+   (la frase ya lo dice con palabras: el filete no es lo único que lo distingue). */
+.resumen-filtros {
+  font-family: var(--familia-texto); font-size: var(--t-texto); line-height: var(--interlineado-texto);
+  max-width: var(--medida); margin: var(--e-2) 0; padding: 2px 0 2px var(--e-2);
+  border-left: 1px solid var(--tinta-media); overflow-wrap: anywhere; font-variant-numeric: var(--cifras);
+}
+.resumen-filtros--activo { border-left: 4px solid var(--tinta); font-weight: 600; }
+[data-egm-resumen]:focus:not(:focus-visible) { outline: none; }
+@media (min-width: 760px) {
+  .filtros-grupos { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}
+@media (min-width: 1200px) {
+  .filtros-grupos { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 1.6fr) minmax(0, 1fr); }
+}
 
 /* --- Cajonera (FR-002-01 a FR-002-04, NFR-000-05, NFR-000-06; patrón «grid» de WAI-ARIA) ---
    El ancho sale del número de dimensiones: la plantilla pone `span="<n>"` en el <col> de las
@@ -274,16 +313,103 @@ svg.burbuja .nivel-4 { fill: none; stroke: var(--tinta-media); stroke-dasharray:
 /* «Sin nivel»: borde doble (dos líneas separadas por un filete del color del cajón). */
 svg.burbuja circle.sin-nivel { fill: none; stroke: var(--tinta-media); stroke-width: 5; }
 svg.burbuja .sin-nivel-medio { fill: none; stroke: var(--cajon); stroke-width: 1.5; }
-/* Nivel nuevo del archivo: trama derivada (NFR-000-06); el patrón vive en _cajonera.html. */
-svg.burbuja .nivel-derivado { fill: url(#trama-derivada); stroke: var(--tinta-media); }
+/* Nivel nuevo del archivo: cuatro tramas por posición, en ciclo (NFR-000-06, COR-025); los patrones viven en
+   _cajonera.html y llevan el giro de los de la imagen exportada (M20). */
+svg.burbuja .nivel-derivado-1 { fill: url(#trama-derivada-1); stroke: var(--tinta-media); }
+svg.burbuja .nivel-derivado-2 { fill: url(#trama-derivada-2); stroke: var(--tinta-media); }
+svg.burbuja .nivel-derivado-3 { fill: url(#trama-derivada-3); stroke: var(--tinta-media); }
+svg.burbuja .nivel-derivado-4 { fill: url(#trama-derivada-4); stroke: var(--tinta-media); }
 .trama-linea { stroke: var(--tinta-media); stroke-width: 2; }
 .trama { position: absolute; width: 0; height: 0; overflow: hidden; }
+
+/* --- Nombres de filas y columnas: botones que abren la definición (FR-002-08, NFR-000-04; T-002-37) ---
+   Se distinguen del texto común por el subrayado punteado (no solo por el color); el botón llena el encabezado
+   y mide al menos 32 px de alto (WCAG 2.5.8). Los hereda el tamaño y el peso del encabezado de la tabla. */
+.encabezado {
+  display: block; width: 100%; min-height: 32px; margin: 0; padding: var(--e-1) 2px;
+  background: transparent; color: inherit; border: 0; border-radius: var(--radio-papel);
+  font: inherit; text-align: inherit; overflow-wrap: anywhere; hyphens: auto; cursor: pointer;
+  text-decoration: underline dotted var(--tinta-media) 2px; text-underline-offset: 4px;
+}
+.cajonera th[scope="row"] .encabezado { padding-left: var(--e-1); }
+.encabezado:hover { text-decoration-style: solid; }
+
+/* --- Margen: fichas del cajón y definiciones (FR-002-05 a FR-002-08; T-002-31, T-002-37) ---
+   En pantallas anchas el margen es la columna derecha (3 de 12); en las angostas va debajo de la cajonera, a todo el
+   ancho. El único movimiento del sistema es la entrada de la ficha: desde el margen (a la derecha) en pantallas anchas
+   y desde abajo en las angostas; solo se desplaza (sin opacidad, para no atenuar el texto) y desaparece con
+   «prefers-reduced-motion». La línea roja de la ficha abierta es la misma de la selección del cajón. */
+.con-margen { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--e-3); }
+.con-margen > * { min-width: 0; }
+.margen h2 { font-size: var(--t-3); margin: 0 0 var(--e-1); overflow-wrap: anywhere; }
+.margen h2:focus-visible, h1:focus-visible { outline-offset: 4px; }
+.nota-margen { border-left: 2px solid var(--tinta-media); padding-left: var(--e-2); margin: 0 0 var(--e-2); max-width: var(--medida); overflow-wrap: anywhere; }
+.nota-margen p { margin: 0; }
+.ficha {
+  position: relative; border: 1px solid var(--tinta-media); border-radius: var(--radio-papel);
+  padding: var(--e-3) var(--e-2) var(--e-2); background-color: var(--papel);
+  background-image: repeating-linear-gradient(to bottom, transparent 0 calc(var(--linea-ficha) - 1px), var(--rayado) calc(var(--linea-ficha) - 1px) var(--linea-ficha));
+  /* El rayado arranca donde empieza el texto (el relleno de arriba, e-3): cada línea cae entre dos renglones y no los cruza
+     (hallazgo de la revisión de la Fase 8, P-002-66). */
+  background-position: 0 var(--e-3); line-height: var(--linea-ficha); overflow-wrap: anywhere;
+}
+.ficha + .ficha { margin-top: var(--e-2); }
+.ficha--abierta { box-shadow: var(--sombra-ficha); border-top: 4px solid var(--cabecera); animation: entra-ficha-abajo var(--entrada-ficha) both; }
+.ficha h3 { margin: 0; font-size: var(--t-3); line-height: var(--linea-ficha); }
+.ficha p { margin: 0; }
+.ficha dl { margin: 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); column-gap: var(--e-2); }
+.ficha dt { color: var(--tinta-media); }
+.ficha dd { margin: 0; font-variant-numeric: var(--cifras); }
+.ficha .referencia { font-family: var(--familia-texto); font-size: var(--t-texto); font-weight: 400; white-space: pre-line; }
+.ficha .enlace-ficha { display: inline-block; min-height: 24px; }
+.ficha dd .muestra { vertical-align: middle; margin-right: 4px; }
+.definicion-texto { font-family: var(--familia-texto); font-size: var(--t-texto); font-weight: 400; white-space: pre-line; }
+@keyframes entra-ficha-abajo { from { transform: translateY(12px); } to { transform: none; } }
+@keyframes entra-ficha-lado { from { transform: translateX(24px); } to { transform: none; } }
+
+/* La ficha completa (V5): el rayado solo en la banda de cabecera, para que las líneas no crucen textos largos. */
+/* Hallazgo de la revisión de la Fase 8 (P-002-66): con el rayado detrás de la referencia, las líneas cruzaban el texto como
+   tachaduras. Ahora el rayado ocupa solo la banda vacía de arriba (dos líneas) y el texto empieza debajo de ella. */
+.ficha--extensa {
+  padding-top: calc(var(--linea-ficha) * 2 + var(--e-1)); background-position: 0 0;
+  background-size: 100% calc(var(--linea-ficha) * 2); background-repeat: no-repeat;
+  line-height: var(--interlineado-interfaz); max-width: 60rem;
+}
+.ficha--extensa dl { row-gap: 4px; }
+.ficha--extensa .referencia { margin-bottom: var(--e-1); }
+.ficha--extensa .enlace-ficha { margin-bottom: var(--e-2); }
+.ficha-textos { margin-top: var(--e-2); }
+.ficha-textos dt { font-weight: 700; color: var(--tinta); grid-column: 1 / -1; margin-top: var(--e-2); }
+.ficha-textos dd { grid-column: 1 / -1; font-family: var(--familia-texto); font-size: var(--t-texto); font-weight: 400; max-width: var(--medida); white-space: pre-line; }
+.ficha-textos dd p + p { margin-top: var(--e-1); }
+.enfoque-categoria { font-weight: 700; font-family: var(--familia-interfaz); font-size: var(--t-interfaz); }
+
+@media (min-width: 1200px) {
+  .con-margen { grid-template-columns: minmax(0, 9fr) minmax(0, 3fr); }
+  .ficha--abierta { animation-name: entra-ficha-lado; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ficha--abierta { animation: none; }
+}
+
+/* --- Descargar (FR-002-16; T-002-42): tres botones bajo el mapa y el estado de la descarga -------------
+   Los botones son los de siempre (.boton dentro de .filtros-acciones); el estado «Preparando la descarga.» es una
+   región role="status" que solo ocupa espacio mientras tiene texto. Un botón inactivo se ve con borde discontinuo y
+   texto atenuado (.boton:disabled), nunca solo por el color. */
+.descargas { border-top: 1px solid var(--rayado); margin-top: var(--e-4); padding-top: var(--e-1); }
+.descargas h2 { margin-top: var(--e-2); }
+.descargas-nota { max-width: var(--medida); margin: 0 0 var(--e-2); overflow-wrap: anywhere; }
+.descargas .filtros-acciones { margin-top: 0; }
+.descargas-estado { margin: var(--e-1) 0 0; color: var(--tinta-media); font-weight: 700; }
+.descargas-estado:empty { margin: 0; }
 
 /* --- Pantallas angostas (desde 360 px): la página nunca se desplaza en horizontal -- */
 @media (max-width: 599px) {
   main { padding: var(--e-2) var(--e-2) var(--e-6); }
   .cabecera-corrida, .colofon { padding-left: var(--e-2); padding-right: var(--e-2); }
   .carga { padding: var(--e-2); }
+  .ficha dl { grid-template-columns: minmax(0, 1fr); }
+  .ficha dt { margin-top: 4px; }
 }
 
 /* --- Colores forzados del sistema (alto contraste de Windows) ------------- */
@@ -293,10 +419,16 @@ svg.burbuja .nivel-derivado { fill: url(#trama-derivada); stroke: var(--tinta-me
   .cajonera [aria-selected="true"] > .cajon { border-color: Highlight; box-shadow: inset 0 4px 0 Highlight; }
   svg.burbuja .nivel-1, svg.burbuja .nivel-2, svg.burbuja .nivel-3 { fill: CanvasText; stroke: CanvasText; }
   svg.burbuja .nivel-4, svg.burbuja circle.sin-nivel { stroke: CanvasText; }
-  svg.burbuja .nivel-derivado { fill: url(#trama-derivada); stroke: CanvasText; }
+  svg.burbuja .nivel-derivado-1 { fill: url(#trama-derivada-1); stroke: CanvasText; }
+  svg.burbuja .nivel-derivado-2 { fill: url(#trama-derivada-2); stroke: CanvasText; }
+  svg.burbuja .nivel-derivado-3 { fill: url(#trama-derivada-3); stroke: CanvasText; }
+  svg.burbuja .nivel-derivado-4 { fill: url(#trama-derivada-4); stroke: CanvasText; }
   .trama-linea { stroke: CanvasText; }
   svg.burbuja .sin-nivel-medio { stroke: Canvas; }
   .boton--principal { border: 2px solid ButtonText; }
+  .ficha { border-color: CanvasText; background-image: none; }
+  .ficha--abierta { border-top-color: Highlight; }
+  .encabezado { color: ButtonText; text-decoration-color: ButtonText; }
   .mensaje, .estado-carga:not(:empty), .estado-pagina:not(:empty) { border-left-color: CanvasText; }
   .aviso-inactividad { border-color: CanvasText; background: Canvas; color: CanvasText; }
 }

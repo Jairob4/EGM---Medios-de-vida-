@@ -19,7 +19,14 @@ Forma del archivo (todo es opcional)::
     alt = "..."
     placa_clara = false
 
-Los planes 002 y 003 agregan aquí la ruta de las definiciones y la política de porcentajes.
+    definiciones = "definiciones.txt"   # opcional: el archivo de definiciones del equipo
+
+La ruta de las definiciones (plan 002, T-002-35; FR-002-08, ADR-004 punto 4) es opcional. Una ruta
+relativa se toma desde la carpeta del archivo de configuración. El archivo se lee UNA vez, al
+arrancar (`cargar_configuracion`), en UTF-8 y solo en modo lectura; el texto se entrega a
+`egm.definiciones.cargar` y queda en `Configuracion.definiciones`. Sin la clave, o si el archivo no
+existe, está vacío o no se puede leer, no hay definiciones: la herramienta funciona igual y muestra
+«definición no disponible». Nunca falla por esto. El plan 003 agrega la política de porcentajes.
 
 [NEEDS CLARIFICATION: el nombre del archivo de configuración (`egm.toml` junto a `pyproject.toml`)
 y los nombres de archivo de los logos (`minciencias.svg`, `unimagdalena.svg`) son propuestas; la
@@ -28,11 +35,13 @@ arquitectura no los fija.]
 
 import tomllib
 from collections.abc import Mapping
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any, Final
 
 from app.colofon import BloqueColofon, ConfiguracionColofon, Logo
+from egm.definiciones import Definiciones
+from egm.definiciones import cargar as cargar_definiciones
 
 __all__ = [
     "PUERTO_POR_DEFECTO",
@@ -57,6 +66,10 @@ class Configuracion:
 
     colofon: ConfiguracionColofon
     puerto: int = PUERTO_POR_DEFECTO
+    ruta_definiciones: Path | None = None
+    """La ruta del archivo de definiciones que dice la configuración; `None` si no dice ninguna."""
+    definiciones: Definiciones = field(default_factory=Definiciones)
+    """Las definiciones leídas al arrancar; sin archivo, ninguna (todo es «no disponible»)."""
 
 
 # Los textos son los de `pie-de-pagina.md`. Todos los bloques vienen apagados (ADR-005, punto 2).
@@ -168,6 +181,29 @@ def _puerto(datos: Mapping[str, Any]) -> int:
     return puerto
 
 
+def _ruta_de_definiciones(datos: Mapping[str, Any], base: Path | None) -> Path | None:
+    """La ruta del archivo de definiciones; una relativa parte de la carpeta de la configuración.
+
+    Es opcional: sin la clave, `None`. Una clave que no es un texto sí es un error de configuración.
+    """
+    if "definiciones" not in datos:
+        return None
+    ruta = Path(_texto(datos, "definiciones"))
+    return ruta if ruta.is_absolute() or base is None else base / ruta
+
+
+def _leer_definiciones(ruta: Path | None) -> Definiciones:
+    """Lee el archivo de definiciones (UTF-8, solo lectura); sin archivo o ilegible, ninguna."""
+    if ruta is None:
+        return cargar_definiciones(None)
+    try:
+        with open(ruta, "rb") as archivo:
+            texto = archivo.read().decode("utf-8")
+    except (OSError, UnicodeDecodeError):  # falta, es una carpeta o no es texto UTF-8
+        return cargar_definiciones(None)
+    return cargar_definiciones(texto)
+
+
 def cargar_configuracion(ruta: Path | None) -> Configuracion:
     """Lee la configuración de `ruta`; con `None` o si el archivo no existe, la de por defecto.
 
@@ -182,7 +218,13 @@ def cargar_configuracion(ruta: Path | None) -> Configuracion:
         except tomllib.TOMLDecodeError as error:
             mensaje = "El archivo de configuración no es un TOML válido."
             raise ErrorDeConfiguracion(mensaje) from error
-    desconocidas = sorted(set(datos) - {"puerto", "colofon"})
+    desconocidas = sorted(set(datos) - {"puerto", "colofon", "definiciones"})
     if desconocidas:
         raise ErrorDeConfiguracion(f"La configuración no admite la clave «{desconocidas[0]}».")
-    return Configuracion(colofon=_colofon(datos.get("colofon", {})), puerto=_puerto(datos))
+    ruta_definiciones = _ruta_de_definiciones(datos, None if ruta is None else ruta.parent)
+    return Configuracion(
+        colofon=_colofon(datos.get("colofon", {})),
+        puerto=_puerto(datos),
+        ruta_definiciones=ruta_definiciones,
+        definiciones=_leer_definiciones(ruta_definiciones),
+    )

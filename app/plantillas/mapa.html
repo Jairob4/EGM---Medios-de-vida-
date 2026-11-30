@@ -14,14 +14,22 @@
     cabecera, colofon   los de la vista, para oob.html (los coloca la ruta; aquí se repiten desde `vista` por si faltan)
 
   Orden de la página: título, texto de lectura, «Antes de leer los resultados» (V2, con los pendientes al final), el
-  aviso de mapa sin estudios (E5) si corresponde, la leyenda y la cajonera. Los filtros, el margen con las fichas y las
-  definiciones llegan con las historias 2 a 4 del plan 002.
+  aviso de mapa sin estudios (E5) si corresponde, «Filtros y leyenda» con la frase de resumen y, si los filtros dejan el
+  mapa en 0, su mensaje (_filtros.html, T-002-24) y la cajonera. Junto a la cajonera (debajo de ella a
+  menos de 1200 px) va el margen <aside id="margen">: sin selección dice cómo usarlo; con `vista.margen` (se pidió el mapa
+  con ?fila=&columna=, al volver de la ficha completa) trae las fichas de ese cajón (margen_cajon.html). Las fichas y las
+  definiciones nuevas las coloca htmx en #margen (T-002-31 y T-002-37).
 
-  Textos fijos de esta plantilla: el párrafo de lectura (boceto mapa.html), el título de la leyenda y su texto de
-  introducción. El resto lo escribe M10 (egm.textos) y llega en `vista`.
+  Textos fijos de esta plantilla: el párrafo de lectura (boceto mapa.html) y la nota del margen sin selección. El resto lo escribe M10 (egm.textos) y llega
+  en `vista`.
 
-  Ganchos para M19: [data-egm-foco] en el h1 (el foco pasa al título de la vista tras una carga aceptada) y los de
-  _cajonera.html.
+  Debajo del mapa y su margen va la sección «Descargar» (_descargas.html, T-002-42; US-002-5): tres botones que el guion
+  atiende (data-egm-descargar, ver esa plantilla).
+
+  Ganchos para M19: [data-egm-foco] en el h1 (el foco pasa al título de la vista tras una carga aceptada), los de
+  _filtros.html (el foco pasa a la frase de resumen tras «Actualizar vista» y «Restablecer») y los de _cajonera.html.
+  Al volver de la ficha completa el foco no va al título sino al cajón seleccionado ([data-egm-regreso], ver
+  _cajonera.html y egm.js).
 -#}
 <title>{{ vista.titulo }}. Evidencias sobre medios de vida</title>
 <h1 tabindex="-1" data-egm-foco>{{ vista.titulo }}</h1>
@@ -35,22 +43,22 @@
 <p>{{ vista.aviso_sin_estudios }}</p>
 </div>
 {%- endif %}
-<section class="leyenda" aria-labelledby="leyenda-titulo">
-  <h2 id="leyenda-titulo">Leyenda</h2>
-  <p class="leyenda-cuenta">Estudios del mapa por nivel de evidencia. Cada burbuja del mapa lleva, al lado, su número de estudios.</p>
-  <ul class="leyenda-niveles">
-{%- for nivel in vista.niveles %}
-    <li><span class="muestra {{ nivel.clase }}" aria-hidden="true"></span> {{ nivel.nombre }}: <span class="leyenda-cuenta">{{ nivel.numero }}</span></li>
-{%- endfor %}
-    <li><span class="muestra muestra--vacio" aria-hidden="true"></span> {{ vista.muestra_vacio }}</li>
-  </ul>
-{%- if vista.nota_tamano %}
-  <p class="leyenda-cuenta">{{ vista.nota_tamano }}</p>
-{%- endif %}
-</section>
+{% include "_filtros.html" %}
+<div class="con-margen">
 <section class="principal" aria-label="Mapa">
 {% include "_cajonera.html" %}
 </section>
+<aside class="margen" id="margen" aria-label="Fichas y definiciones">
+{%- if vista.margen %}
+{%- with vista = vista.margen %}
+{%- include "margen_cajon.html" %}
+{%- endwith %}
+{%- else %}
+<div class="nota-margen"><p>Seleccione un cajón para ver sus fichas aquí, o el nombre de una fila o columna para ver su definición.</p></div>
+{%- endif %}
+</aside>
+</div>
+{% include "_descargas.html" %}
 {% set cabecera = vista.cabecera %}
 {% set colofon = vista.colofon %}
 {% include "oob.html" %}

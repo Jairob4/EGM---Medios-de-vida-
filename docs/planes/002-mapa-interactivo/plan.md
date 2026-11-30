@@ -202,7 +202,7 @@ carga y sesión (ver «Dependencias con otros planes»).
   | FX-16 `002_nivel_nuevo.xlsx` | Un quinto nivel agregado a la lista | caso borde «nivel nuevo», NFR-000-06 |
   | FX-17 `002_definiciones.txt` | Archivo de definiciones sintético en el formato de ADR-004, punto 4, con una intervención y una dimensión definidas y otras sin definición | US-002-3.1, 3.2 |
   | FX-18 `002_burbujas_grandes.xlsx` | Una celda con 1 000 estudios de evaluación de impacto y 12 de estudio de caso, otra con 1 y otra con 5 | FR-002-02 (tope del radio), NFR-000-05 |
-  | FX-19 `002_definiciones_7x9.txt` | Archivo de definiciones sintético en el formato de ADR-004, punto 4, que define una intervención y una dimensión de FX-03, marcadas como texto sintético, y deja sin definir las otras 6 intervenciones y 8 dimensiones. `[NEEDS CLARIFICATION: nombre exacto del archivo, lo fija el implementador al generarlo]` | US-002-3.2 |
+  | FX-19 `002_definiciones_7x9.txt` | Archivo de definiciones sintético en el formato de ADR-004, punto 4, que define una intervención y una dimensión de FX-03, marcadas como texto sintético, y deja sin definir las otras 6 intervenciones y 8 dimensiones. Nombre fijado por el implementador al generarlo (COR-023). | US-002-3.2 |
 
 - [x] T-002-03 [P] [IMP] Ampliar las estrategias de propiedades de M23: matrices al azar con categorías conocidas
   (tipos de fuente, metodologías, niveles con y sin «Sin nivel», años con extremos y no reconocidos, campos vacíos) y
@@ -266,7 +266,7 @@ lectura, navegable con teclado.
 | P-002-10 | integración | US-002-1.6, FR-002-17 | fixture «difiere» del plan 001 (US-001-3) | La página nombra solo las tablas de `Verificacion.verificadas` que difieren, con su explicación conocida; ningún número de tabla fuera de esa lista aparece en la página |
 | P-002-11 | integración | caso borde «ningún estudio en el mapa», NFR-000-08 | FX-05 | Todas las filas y columnas, cada cajón con «ningún estudio registrado» y el aviso de que aún no hay estudios codificados (estado E5) |
 | P-002-12 | unit | caso borde «estudio con dos intervenciones» | FX-15 | El estudio aparece en ambas filas; el número de estudios del mapa es 1, no la suma de celdas |
-| P-002-13 | unit | caso borde «nivel nuevo», NFR-000-06 | FX-16 | El quinto nivel aparece en la leyenda con la clase derivada, sin cambios de código |
+| P-002-13 | unit | caso borde «nivel nuevo», NFR-000-06 | FX-16 | El quinto nivel aparece en la leyenda con la primera clase derivada, sin cambios de código; con dos niveles nuevos (matriz sintética escrita en la prueba con M23), cada uno tiene su clase derivada, son distintas, y el SVG exportado usa las mismas clases y tramas |
 | P-002-14 | propiedades | SC-002-01, SC-000-02 | estrategias de T-002-03 | En el 100 % de las celdas del modelo de vista, el número escrito es igual a $S(i,j)$ recalculado en la prueba desde la fórmula del contrato y a la longitud de su lista de N.º |
 | P-002-15 | unit | FR-002-04, NFR-000-08, SC-000-08 | FX-05, FX-06 | Ninguna vista del mapa contiene «no investigado»; toda celda en 0 usa el rótulo del catálogo; la nota de cajón vacío dice que la brecha es provisional |
 | P-002-16 | unit | ADR-003 punto 6, NFR-000-06 | FX-03 | El HTML del mapa no tiene ningún atributo `style`; cada burbuja lleva el radio como atributo `r` del SVG |
@@ -290,13 +290,13 @@ lectura, navegable con teclado.
   nivel», el aviso de mapa sin estudios y la plantilla de la etiqueta accesible de cada cajón, de usted y sin jerga.
   Requisitos: FR-002-04, FR-002-14, NFR-000-08. Pruebas: P-002-11, P-002-15. Módulos: M10. Archivos: `src/egm/textos.py`.
 - [x] T-002-13 [US-002-1] [IMP] Implementar `vista_mapa` en M17: filas y columnas en el orden del esquema; por celda, una burbuja
-  por nivel presente con su número, su clase de nivel por posición en la lista (derivada para un nivel nuevo, propia
+  por nivel presente con su número, su clase de nivel por posición en la lista (derivada por posición para cada nivel nuevo, entre las 4 tramas de `flujos.md` §7.3; propia
   para «Sin nivel») y su radio como número con $r = \min(r_{\text{base}}\sqrt{n},\ r_{\max})$, $r_{\max}$ = 35 % del lado menor del cajón (COR-017), con el tamaño del SVG derivado del mismo radio y la marca de saturación; la nota de la leyenda cuando alguna burbuja está saturada, con su texto en M10; número de dimensiones para el ancho; rótulos y
   etiqueta accesible; avisos de lectura del plan 001 antes de la cajonera, con el texto de los estudios empíricos que aún no entran al mapa (la lista $P$ de `conteo.conjuntos(corpus)` con `SIN_FILTRO`, de modo que el aviso no desaparece al filtrar; nada si está vacía; COR-018, COR-021). Reemplaza el modelo de vista provisional de resultado de T-001-66 (NC-P001-1), que se retira. Requisitos: FR-002-01 a FR-002-04,
   FR-002-17, NFR-000-06, NFR-000-10. Pruebas: P-002-04 a P-002-14, P-002-16, P-002-69, P-002-70, P-002-72. Módulos: M17. Archivos: `app/presentacion.py`, `src/egm/textos.py` (la nota de la leyenda y el texto de pendientes).
 - [x] T-002-14 [US-002-1] [DF] Escribir la plantilla de la página del mapa y el fragmento de la cajonera en M18, desde
   `mapa.html` y `tokens.css`: SVG con el radio y su tamaño como atributos (la hoja de estilo no fija el tamaño de la burbuja), número debajo de la burbuja cuando no cabe al lado, nota de tamaño máximo en la leyenda, patrón `grid` de WAI-ARIA, contorno discontinuo del cajón
-  vacío (`--contorno-vacio`), «Sin nivel» con borde doble, nivel nuevo con la trama derivada, columna de intervenciones
+  vacío (`--contorno-vacio`), «Sin nivel» con borde doble, cada nivel nuevo con su trama derivada por posición, columna de intervenciones
   fija y desplazamiento lateral dentro del recuadro a 360 px, modo claro y oscuro; sin estilos en línea y sin número fijo
   de columnas: el ancho sale del número de dimensiones. Requisitos: FR-002-02, FR-002-03, NFR-000-05, NFR-000-10,
   NFR-000-13. Pruebas: P-002-06, P-002-07, P-002-16, P-002-71. Módulos: M18. Archivos: `app/plantillas/`, `app/estaticos/`.
@@ -347,38 +347,38 @@ legible y «n de N».
 | P-002-38 | navegador | US-001-5.5 (NC-P002-1) | FX-06 | A 44 minutos sin interacción, pulsar un filtro reinicia la cuenta y la sesión no termina a los 45 |
 | P-002-73 | integración | US-002-4.11, FR-002-12, SC-002-03, contrato §9 (nivel fuera de la lista; COR-022) | CB-10 `cb10_fuera_de_lista.xlsx` (plan 001) | El N.º 6, de nivel «Nivel fuera de lista», se lee como «Sin nivel» (el valor sigue en la advertencia de lectura, sin corregirlo). La entrada «Sin nivel» aparece en las opciones del filtro de nivel y en la leyenda. Con el filtro de nivel que oculta solo «Informe de proyecto» (quedan los demás niveles y «Sin nivel»), el N.º 6 sigue en el mapa y en «n de N»; al ocultar «Sin nivel» sale. Cifras y celdas coinciden con un recálculo independiente desde el contrato §5 y §9 |
 
-- [ ] T-002-17 [P] [US-002-4] [IMP] Escribir P-002-23, P-002-24, P-002-28, P-002-30 a P-002-33 y P-002-35 en
+- [x] T-002-17 [P] [US-002-4] [IMP] Escribir P-002-23, P-002-24, P-002-28, P-002-30 a P-002-33 y P-002-35 en
   `tests/unit/test_filtros.py`, y P-002-37 en `tests/propiedades/test_filtros.py`.
-- [ ] T-002-18 [P] [US-002-4] [IMP] Escribir P-002-20 a P-002-22, P-002-26, P-002-27, P-002-34, P-002-36 y P-002-73 en
+- [x] T-002-18 [P] [US-002-4] [IMP] Escribir P-002-20 a P-002-22, P-002-26, P-002-27, P-002-34, P-002-36 y P-002-73 en
   `tests/integracion/test_filtros_mapa.py`.
-- [ ] T-002-19 [P] [US-002-4] [IMP] Escribir P-002-25, P-002-29 y P-002-38 en `tests/navegador/test_filtros.py`. P-002-38 cubre NFR-000-17 (US-001-5.5; NC-P002-1).
+- [x] T-002-19 [P] [US-002-4] [IMP] Escribir P-002-25, P-002-29 y P-002-38 en `tests/navegador/test_filtros.py`. P-002-38 cubre NFR-000-17 (US-001-5.5; NC-P002-1).
 
 ### Implementación de la historia 4
 
-- [ ] T-002-51 [US-002-4] [IMP] Implementar en M05 la regla del contrato §9 para el nivel de evidencia: un nivel que no está en la lista de niveles se lee como `SIN_NIVEL`, igual que el vacío y el que empieza por «No aplica» (hoy `Documento.nivel` conserva el valor, `src/egm/lectura.py`, alrededor de las líneas 395-397), de modo que `Documento.nivel`, el desglose de `mapa` (M07) y el filtro de nivel (M06) coincidan. La advertencia de valor fuera de lista conserva el valor tal cual y no se corrige la matriz (no cambia el texto de `advertencia.valor_fuera_de_lista`). Actualiza `tests/unit/test_lectura.py` (alrededor de la línea 813), que hoy exige `documento.nivel == "Nivel fuera de lista"`, para que exija `SIN_NIVEL` y que la advertencia conserve el valor. Va antes de T-002-20, que lo supone en `opciones`. Se numera aquí sin renumerar las tareas existentes (COR-022). Requisitos: FR-002-12, US-002-4.11, SC-002-03. Pruebas: P-002-73. Módulos: M05, M06. Archivos: `src/egm/lectura.py`, `tests/unit/test_lectura.py`.
-- [ ] T-002-20 [US-002-4] [IMP] Implementar en M06 `opciones`, `normalizar` y `activos`: valores de la lista o,
+- [x] T-002-51 [US-002-4] [IMP] Implementar en M05 la regla del contrato §9 para el nivel de evidencia: un nivel que no está en la lista de niveles se lee como `SIN_NIVEL`, igual que el vacío y el que empieza por «No aplica» (hoy `Documento.nivel` conserva el valor, `src/egm/lectura.py`, alrededor de las líneas 395-397), de modo que `Documento.nivel`, el desglose de `mapa` (M07) y el filtro de nivel (M06) coincidan. La advertencia de valor fuera de lista conserva el valor tal cual y no se corrige la matriz (no cambia el texto de `advertencia.valor_fuera_de_lista`). Actualiza `tests/unit/test_lectura.py` (alrededor de la línea 813), que hoy exige `documento.nivel == "Nivel fuera de lista"`, para que exija `SIN_NIVEL` y que la advertencia conserve el valor. Va antes de T-002-20, que lo supone en `opciones`. Se numera aquí sin renumerar las tareas existentes (COR-022). Requisitos: FR-002-12, US-002-4.11, SC-002-03. Pruebas: P-002-73. Módulos: M05, M06. Archivos: `src/egm/lectura.py`, `tests/unit/test_lectura.py`.
+- [x] T-002-20 [US-002-4] [IMP] Implementar en M06 `opciones`, `normalizar` y `activos`: valores de la lista o,
   sin lista, los presentes; nivel con «Sin nivel» cuando haya estudios del mapa sin nivel o con nivel «No aplica…», o
   documentos no empíricos (FR-002-12, decisión del 21-nov-2026); rango de años con los años reconocidos de la matriz;
   regla de activo del contrato §5. Un estudio empírico pendiente sin nivel no se trata como «Sin nivel» (NC-INT-2).
   Completa `cumple_estudio` (creado en T-002-06) si las pruebas de la historia 4 lo piden. Requisitos: FR-002-09 a FR-002-13, FR-002-19.
   Pruebas: P-002-23, P-002-24, P-002-28, P-002-30 a P-002-33, P-002-35, P-002-37. Módulos: M06. Archivos: `src/egm/filtros.py`.
-- [ ] T-002-21 [US-002-4] [IMP] Ampliar M10 con el resumen legible de los filtros aplicados («Mostrando solo …: n de N estudios
+- [x] T-002-21 [US-002-4] [IMP] Ampliar M10 con el resumen legible de los filtros aplicados («Mostrando solo …: n de N estudios
   del mapa»), el mensaje de mapa vacío por filtros y el texto fijo de E6 junto a los botones. Requisitos: FR-002-13,
   FR-002-14, FR-002-19. Pruebas: P-002-20 a P-002-22. Módulos: M10. Archivos: `src/egm/textos.py`.
-- [ ] T-002-22 [US-002-4] [IMP] Ampliar M17 con el modelo de vista de filtros y leyenda: controles marcados con lo aplicado,
+- [x] T-002-22 [US-002-4] [IMP] Ampliar M17 con el modelo de vista de filtros y leyenda: controles marcados con lo aplicado,
   leyenda = control de nivel con muestra y cuenta en el mapa, entrada «Sin nivel» y su nota sobre el tablero, resumen
   y «n de N» solo con filtros activos; los valores de cada control se envían por posición, nunca por su texto. La
   leyenda muestra siempre lo último aplicado. Requisitos: FR-002-09, FR-002-12, FR-002-13, FR-002-14. Pruebas:
   P-002-20, P-002-21, P-002-30, P-002-34. Módulos: M17. Archivos: `app/presentacion.py`.
-- [ ] T-002-23 [US-002-4] [IMP] Agregar en M14 las rutas «Actualizar vista» (normaliza la selección con M06, la guarda en M15 y
+- [x] T-002-23 [US-002-4] [IMP] Agregar en M14 las rutas «Actualizar vista» (normaliza la selección con M06, la guarda en M15 y
   devuelve en una sola respuesta mapa, avisos, resumen y filtros) y «Restablecer» (guarda `SIN_FILTRO` y devuelve de
   inmediato la vista sin filtros), ambas por envío de formulario, comunes al mapa y al tablero. Requisitos: FR-002-15,
   FR-002-18, FR-002-19. Pruebas: P-002-20, P-002-26, P-002-27, P-002-36. Módulos: M14 (consume M06, M15). Archivos: `app/servidor.py`.
-- [ ] T-002-24 [US-002-4] [DF] Escribir en M18 el fragmento «Filtros y leyenda» con los cuatro controles, la leyenda con muestra de
+- [x] T-002-24 [US-002-4] [DF] Escribir en M18 el fragmento «Filtros y leyenda» con los cuatro controles, la leyenda con muestra de
   tono y borde, «Desde» y «Hasta», un solo «Actualizar vista» y un solo «Restablecer», el texto de E6 y la frase de
   resumen siempre visible; usa formularios y botones reales de HTML que htmx envía con la ficha de sesión, sin recargar la página (ADR-003, puntos 2 y 4). Requisitos: FR-002-12,
   FR-002-13, FR-002-19, NFR-000-04. Pruebas: P-002-25, P-002-29. Módulos: M18. Archivos: `app/plantillas/`, `app/estaticos/`.
-- [ ] T-002-25 [US-002-4] [DF] Implementar en M19 el paso del foco a la frase de resumen y su anuncio tras cada «Actualizar vista»
+- [x] T-002-25 [US-002-4] [DF] Implementar en M19 el paso del foco a la frase de resumen y su anuncio tras cada «Actualizar vista»
   o «Restablecer». Requisitos: NFR-000-04. Pruebas: P-002-25 (P-002-68, de la fase 8, lo vuelve a comprobar). Módulos: M19. Archivos: `app/cliente/`.
 
 **Punto de control**: mapa con filtros de punta a punta. El implementador se detiene y resume.
@@ -407,24 +407,24 @@ el mismo filtro.
 | P-002-47 | integración | regla de M14 (URL por posición), NFR-000-17 | FX-14 | Las URL del cajón y de la ficha solo llevan posiciones numéricas, ningún texto de la matriz |
 | P-002-48 | navegador | US-001-5.6 (NC-P002-1) | FX-14 | A 44 minutos sin interacción, abrir el detalle de un estudio reinicia la cuenta y la sesión no termina a los 45 |
 
-- [ ] T-002-26 [P] [US-002-2] [IMP] Escribir P-002-40, P-002-41 y P-002-43 en `tests/unit/test_vista_cajon.py`.
-- [ ] T-002-27 [P] [US-002-2] [IMP] Escribir P-002-39, P-002-42, P-002-44, P-002-45 y P-002-47 en `tests/integracion/test_cajon.py`.
-- [ ] T-002-28 [P] [US-002-2] [IMP] Escribir P-002-46 y P-002-48 en `tests/navegador/test_cajon.py`. P-002-48 cubre NFR-000-17 (US-001-5.6; NC-P002-1).
+- [x] T-002-26 [P] [US-002-2] [IMP] Escribir P-002-40, P-002-41 y P-002-43 en `tests/unit/test_vista_cajon.py`.
+- [x] T-002-27 [P] [US-002-2] [IMP] Escribir P-002-39, P-002-42, P-002-44, P-002-45 y P-002-47 en `tests/integracion/test_cajon.py`.
+- [x] T-002-28 [P] [US-002-2] [IMP] Escribir P-002-46 y P-002-48 en `tests/navegador/test_cajon.py`. P-002-48 cubre NFR-000-17 (US-001-5.6; NC-P002-1).
 
 ### Implementación de la historia 2
 
-- [ ] T-002-29 [US-002-2] [IMP] Implementar `vista_cajon` y `vista_ficha` en M17: estudios de la celda por posición $(i, j)$ con
+- [x] T-002-29 [US-002-2] [IMP] Implementar `vista_cajon` y `vista_ficha` en M17: estudios de la celda por posición $(i, j)$ con
   el filtro aplicado (la lista de la celda de M07), con N.º, referencia, año, nivel y tipo de fuente; enlace cuando la
   referencia contiene un DOI o una URL; textos tal cual de `Documento.textos`; rótulos de cajón vacío con y sin
   filtros. Requisitos: FR-002-04 a FR-002-07, FR-002-14. Pruebas: P-002-39 a P-002-44. Módulos: M17. Archivos: `app/presentacion.py`.
-- [ ] T-002-30 [US-002-2] [IMP] Agregar en M14 las rutas de abrir cajón y de ficha de estudio, por posición, que devuelven el
+- [x] T-002-30 [US-002-2] [IMP] Agregar en M14 las rutas de abrir cajón y de ficha de estudio, por posición, que devuelven el
   fragmento del margen o la página de la ficha y conservan el filtro aplicado. Requisitos: FR-002-05, FR-002-15, NFR-000-17 (URL por posición).
   Pruebas: P-002-45, P-002-47. Módulos: M14. Archivos: `app/servidor.py`.
-- [ ] T-002-31 [US-002-2] [DF] Escribir en M18 el fragmento del margen con las fichas (rayado de ficha, línea roja de selección
+- [x] T-002-31 [US-002-2] [DF] Escribir en M18 el fragmento del margen con las fichas (rayado de ficha, línea roja de selección
   en el cajón, único movimiento desde el margen con `prefers-reduced-motion`, margen bajo la cajonera en móvil) y la
   página de la ficha desde `estudio.html`, con «Volver al mapa». Requisitos: FR-002-05, FR-002-07, SC-002-02, NFR-000-05,
   NFR-000-13. Pruebas: P-002-46. Módulos: M18. Archivos: `app/plantillas/`, `app/estaticos/`.
-- [ ] T-002-32 [US-002-2] [DF] Implementar en M19 el paso del foco al título del margen y su anuncio al abrir un cajón, y el
+- [x] T-002-32 [US-002-2] [DF] Implementar en M19 el paso del foco al título del margen y su anuncio al abrir un cajón, y el
   regreso del foco al cajón al volver al mapa. Requisitos: NFR-000-04. Pruebas: P-002-46 (P-002-68, de la fase 8, lo vuelve a comprobar). Módulos: M19. Archivos:
   `app/cliente/`.
 
@@ -448,18 +448,18 @@ el mismo filtro.
 | P-002-51 | integración | US-002-3.3, FR-002-08 | sin archivo de definiciones | Todo encabezado muestra «definición no disponible» y el mapa sigue funcionando; la configuración sin ruta de definiciones no falla |
 | P-002-52 | integración | US-002-3.1, FR-002-08 | FX-17 | Seleccionar el nombre de una fila muestra en el margen su texto, sin alteraciones |
 
-- [ ] T-002-33 [P] [US-002-3] [IMP] Escribir P-002-49 y P-002-50 en `tests/unit/test_definiciones.py`, y P-002-51 y P-002-52 en
+- [x] T-002-33 [P] [US-002-3] [IMP] Escribir P-002-49 y P-002-50 en `tests/unit/test_definiciones.py`, y P-002-51 y P-002-52 en
   `tests/integracion/test_definiciones.py`.
 
 ### Implementación de la historia 3
 
-- [ ] T-002-34 [US-002-3] [IMP] Implementar M12 `cargar` y `Definiciones.de` según ADR-004, punto 4 (sintaxis del encabezado según
+- [x] T-002-34 [US-002-3] [IMP] Implementar M12 `cargar` y `Definiciones.de` según ADR-004, punto 4 (sintaxis del encabezado según
   NC-P002-3). Requisitos: FR-002-08. Pruebas: P-002-49, P-002-50. Módulos: M12. Archivos: `src/egm/definiciones.py`.
-- [ ] T-002-35 [US-002-3] [IMP] Ampliar M22 con la ruta del archivo de definiciones, leída al arrancar y opcional. Requisitos:
+- [x] T-002-35 [US-002-3] [IMP] Ampliar M22 con la ruta del archivo de definiciones, leída al arrancar y opcional. Requisitos:
   FR-002-08. Pruebas: P-002-51. Módulos: M22. Archivos: `app/configuracion.py`.
-- [ ] T-002-36 [US-002-3] [IMP] Implementar `vista_definicion` en M17 y su ruta en M14, por posición de fila o columna.
+- [x] T-002-36 [US-002-3] [IMP] Implementar `vista_definicion` en M17 y su ruta en M14, por posición de fila o columna.
   Requisitos: FR-002-08. Pruebas: P-002-51, P-002-52. Módulos: M17, M14. Archivos: `app/presentacion.py`, `app/servidor.py`.
-- [ ] T-002-37 [US-002-3] [DF] Convertir en M18 los nombres de filas y columnas en botones (subrayado punteado) que abren la
+- [x] T-002-37 [US-002-3] [DF] Convertir en M18 los nombres de filas y columnas en botones (subrayado punteado) que abren la
   definición en el margen, sin romper el patrón `grid`. Requisitos: FR-002-08, NFR-000-04. Pruebas: P-002-52 (P-002-68, de la fase 8, lo vuelve a comprobar).
   Módulos: M18. Archivos: `app/plantillas/`, `app/estaticos/`.
 
@@ -486,21 +486,22 @@ aplicados, el archivo y la fecha de lectura.
 | P-002-58 | integración | NFR-000-17, NFR-000-01 | FX-06 | Las exportaciones no crean archivos en la carpeta temporal del sistema ni en la de la aplicación, y la matriz cargada no se escribe |
 | P-002-59 | unit | NFR-000-07 | FX-06 | Ni el SVG ni el `.xlsx` contienen porcentajes |
 | P-002-60 | propiedades | SC-002-05 | estrategias de T-002-03 | Con y sin filtros, la tabla exportada coincide celda a celda con el mapa visible: mismo número por cajón y por nivel |
+| P-002-74 | navegador | FR-002-16, NFR-000-04, F-002-5 (fallo) | FX-06 | Si la petición del `.xlsx` no llega, si responde con error, o si el SVG no se puede dibujar como PNG, la región de estado dice el texto de fallo de F-002-5, no se descarga nada y los botones vuelven a estar activos; al pulsar de nuevo, el texto se borra |
 
-- [ ] T-002-38 [P] [US-002-5] [IMP] Escribir P-002-53 a P-002-55 y P-002-59 en `tests/unit/test_exportacion.py`, P-002-56 y
+- [x] T-002-38 [P] [US-002-5] [IMP] Escribir P-002-53 a P-002-55 y P-002-59 en `tests/unit/test_exportacion.py`, P-002-56 y
   P-002-58 en `tests/integracion/test_exportacion.py`, P-002-60 en `tests/propiedades/test_exportacion.py` y P-002-57 en
   `tests/navegador/test_exportacion.py`.
 
 ### Implementación de la historia 5
 
-- [ ] T-002-39 [US-002-5] [IMP] Implementar M20 `imagen_mapa` y `tabla_conteos` desde el mismo `VistaMapa` del mapa visible, en
+- [x] T-002-39 [US-002-5] [IMP] Implementar M20 `imagen_mapa` y `tabla_conteos` desde el mismo `VistaMapa` del mapa visible, en
   memoria; el libro es nuevo y nunca la matriz cargada. Requisitos: FR-002-16, NFR-000-09, SC-002-05, NFR-000-17, NFR-000-01 (en memoria, sin escribir la matriz). Pruebas: P-002-53 a P-002-55,
   P-002-58 a P-002-60. Módulos: M20. Archivos: `app/exportacion.py`.
-- [ ] T-002-40 [US-002-5] [IMP] Agregar en M14 las rutas de descarga del SVG y del `.xlsx`, que toman el filtro aplicado de la
+- [x] T-002-40 [US-002-5] [IMP] Agregar en M14 las rutas de descarga del SVG y del `.xlsx`, que toman el filtro aplicado de la
   sesión. Requisitos: FR-002-16. Pruebas: P-002-56. Módulos: M14. Archivos: `app/servidor.py`.
-- [ ] T-002-41 [US-002-5] [IMP] Implementar en M19 el control «descargar imagen»: pide el SVG de M20, lo dibuja tal cual y descarga
+- [x] T-002-41 [US-002-5] [IMP] Implementar en M19 el control «descargar imagen»: pide el SVG de M20, lo dibuja tal cual y descarga
   el PNG, sin recalcular ni componer datos. Requisitos: FR-002-16. Pruebas: P-002-57. Módulos: M19. Archivos: `app/cliente/`.
-- [ ] T-002-42 [US-002-5] [DF] Escribir en M18 la sección «Descargar» con los tres botones, su texto y el estado «Preparando la
+- [x] T-002-42 [US-002-5] [DF] Escribir en M18 la sección «Descargar» con los tres botones, su texto y el estado «Preparando la
   descarga.», y el estilo interno del SVG exportado con los tokens «Fichero». Requisitos: FR-002-16, NFR-000-13.
   Pruebas: P-002-57. Módulos: M18. Archivos: `app/plantillas/`, `app/estaticos/`.
 
@@ -526,11 +527,11 @@ aplicados, el archivo y la fecha de lectura.
 | P-002-67 | navegador | NFR-000-04 (foco visible) | FX-06 | Todo elemento que recibe foco lo muestra de forma visible y no queda tapado |
 | P-002-68 | navegador | SC-002-04 | FX-06, FX-14, FX-17 | Solo con teclado: aplicar y quitar cada filtro, ocultar un nivel en la leyenda, «Actualizar vista», «Restablecer», abrir un cajón, abrir y cerrar una ficha, abrir una definición y las tres descargas |
 
-- [ ] T-002-43 [IMP] Escribir P-002-61 a P-002-64, P-002-67 y P-002-68 en `tests/navegador/test_accesibilidad_mapa.py`.
-- [ ] T-002-44 [DF] Escribir el guion de revisión manual de P-002-65 y P-002-66 (lista de pasos y vistas),
+- [x] T-002-43 [IMP] Escribir P-002-61 a P-002-64, P-002-67 y P-002-68 en `tests/navegador/test_accesibilidad_mapa.py`.
+- [x] T-002-44 [DF] Escribir el guion de revisión manual de P-002-65 y P-002-66 (lista de pasos y vistas),
   ejecutarlo y registrar los hallazgos. Requisitos: NFR-000-04, NFR-000-13, SC-000-13. Módulos: M18. Archivos:
   `docs/interfaz/revision-manual-mapa.md`.
-- [ ] T-002-45 [DF] Corregir en M18 y M19 los hallazgos de P-002-61 a P-002-68 sin cambiar el modelo de vista; si un
+- [x] T-002-45 [DF] Corregir en M18 y M19 los hallazgos de P-002-61 a P-002-68 sin cambiar el modelo de vista; si un
   hallazgo exige datos nuevos, detenerse y pedirlo al [IMP]. Requisitos: NFR-000-04, NFR-000-05, NFR-000-10,
   NFR-000-13. Pruebas: P-002-61 a P-002-68. Módulos: M18, M19. Archivos: `app/plantillas/`, `app/estaticos/`, `app/cliente/`.
 
@@ -540,17 +541,19 @@ aplicados, el archivo y la fecha de lectura.
 
 ## Fase 9: Cierre y aspectos transversales
 
-- [ ] T-002-46 [IMP] Actualizar la columna «Prueba» y el estado `implementado` (regla de estados de `trazabilidad.md`) de `docs/specs/trazabilidad.md` para FR-002-01 a
-  FR-002-19, SC-002-01 a SC-002-05 y las NFR-000 de este plan; NFR-000-17 pasa aquí a `implementado` porque sus últimas tareas son de este plan, y FR-001-29 y NFR-000-01 esperan al plan 003 (COR-018). La columna «Tarea» ya está llena desde la Fase 3. Requisitos: todos los del plan.
-- [ ] T-002-47 [IMP] Limpieza sin cambiar comportamiento; `ruff` y `mypy --strict` sin errores; cobertura ≥ 90 % en
+- [x] T-002-46 [IMP] Actualizar la columna «Prueba» y el estado `implementado` (regla de estados de `trazabilidad.md`) de `docs/specs/trazabilidad.md` para FR-002-01 a
+  FR-002-19 y las NFR-000 de este plan, con las pruebas de SC-002-01 a SC-002-05 anotadas en la fila del requisito que cada criterio verifica (regla de `trazabilidad.md`; COR-024); NFR-000-17 pasa aquí a `implementado` porque sus últimas tareas son de este plan, y FR-001-29 y NFR-000-01 esperan al plan 003 (COR-018). La columna «Tarea» ya está llena desde la Fase 3. Requisitos: todos los del plan.
+- [x] T-002-47 [IMP] Limpieza sin cambiar comportamiento; `ruff` y `mypy --strict` sin errores; cobertura ≥ 90 % en
   `src/egm/`. Requisitos: —.
-- [ ] T-002-48 [P] [IMP] Agregar la prueba de importaciones de M06 y M12 (ninguna importa `app` ni bibliotecas web,
+- [x] T-002-48 [P] [IMP] Agregar la prueba de importaciones de M06 y M12 (ninguna importa `app` ni bibliotecas web,
   arquitectura §4.1). Requisitos: NFR-000-14 (apoyo). Módulos: M06, M12. Archivos: la prueba de importaciones del plan 001.
-- [ ] T-002-49 [DF] Revisar todos los textos fijos y del catálogo que muestra el mapa: de usted, sin jerga ni fórmulas,
+- [x] T-002-49 [DF] Revisar todos los textos fijos y del catálogo que muestra el mapa: de usted, sin jerga ni fórmulas,
   sin preguntas, sin «no investigado», sin «brecha» con filtros activos, sin porcentajes, ninguna tabla no comparable
   nombrada. Requisitos: NFR-000-03 (apoyo), NFR-000-08, FR-002-14. Módulos: M10, M18.
 - [ ] T-002-50 [IMP] Solicitar la verificación al subagente `verificador`. No marcar el plan como terminado con
   hallazgos abiertos.
+- [ ] T-002-52 [IMP][DF] Muestras derivadas por posición para los niveles nuevos (COR-025): clase por posición en M17, tokens y CSS en M18, tramas en la cajonera y en el SVG de M20. Requisitos: FR-002-03, NFR-000-06, NFR-000-10, SC-000-10. Pruebas: P-002-13, P-002-63. Módulos: M17, M18, M20. Archivos: `app/presentacion.py`, `app/estaticos/`, `docs/interfaz/tokens.css`, `app/plantillas/_cajonera.html`, `app/exportacion.py`.
+- [x] T-002-53 [IMP][DF] Estado de fallo de la descarga (COR-026): texto en la plantilla de «Descargar» y su uso en M19. Requisitos: FR-002-16, NFR-000-04. Pruebas: P-002-74. Módulos: M18, M19. Archivos: `app/plantillas/_descargas.html`, `app/cliente/egm.js`, `tests/navegador/test_exportacion.py`.
 
 ---
 
@@ -578,25 +581,27 @@ aplicados, el archivo y la fecha de lectura.
 
 Del **plan 001** (se ejecuta antes que este, un plan a la vez; este plan no lo replanifica):
 
+Estado al 30-nov-2026: cumplidos; el plan 001 cerró con su definición de terminado cumplida (`docs/informes/conformidad-cor-017-018-2026-11-26.md`) y R-3 quedó resuelto (P-002-57 en verde).
+
 - M23 `tests.constructor`: `MatrizSintetica` (constructor fluido), `.a_bytes()` y las estrategias de propiedades; este
-  plan solo agrega casos (T-002-02, T-002-03). También los fixtures «no verificable» y «difiere» de US-001-3, y FX-A (`instancia_ejemplo.xlsx`). · pendiente
+  plan solo agrega casos (T-002-02, T-002-03). También los fixtures «no verificable» y «difiere» de US-001-3, y FX-A (`instancia_ejemplo.xlsx`). · cumplido
 - M01 `egm.modelo`: `RefFila`, `Conteo`, `Documento`, `Corpus`, `Esquema`, `ResultadoLectura`, `Identificacion`,
-  `SIN_NIVEL`, `EstadoDocumento`. · pendiente
+  `SIN_NIVEL`, `EstadoDocumento`. · cumplido
 - M04 `egm.esquema`: `Esquema` con `dimensiones`, `intervenciones`, `niveles`, `tipos_fuente` y `metodologias`
-  (`Lista` con su origen). · pendiente
+  (`Lista` con su origen). · cumplido
 - M05 `egm.lectura`: `Documento` con `anio`, `tipo_fuente`, `metodologia`, `intervenciones`, `dimensiones`, `nivel`,
-  `estado` y `textos`. Este plan le agrega leer como `SIN_NIVEL` un nivel que no está en la lista (T-002-51; COR-022). · pendiente
+  `estado` y `textos`. Este plan le agrega leer como `SIN_NIVEL` un nivel que no está en la lista (T-002-51; COR-022). · cumplido
 - M07 `egm.conteo`: `conjuntos`, `mapa` y `evaluacion_impacto`, sin el parámetro de filtro. Este plan les agrega
-  `filtro: Filtro = SIN_FILTRO` y el desglose por nivel (T-002-07). · pendiente
-- M13 `egm.procesamiento.procesar`. · pendiente
-- M10 `egm.textos`: textos de advertencias y de verificación, `fecha`, `ROTULOS`. · pendiente
+  `filtro: Filtro = SIN_FILTRO` y el desglose por nivel (T-002-07). · cumplido
+- M13 `egm.procesamiento.procesar`. · cumplido
+- M10 `egm.textos`: textos de advertencias y de verificación, `fecha`, `ROTULOS`. · cumplido
 - M14, M15, M17, M18, M19, M22: aplicación, rutas base y convención de URL por posición; almacén de sesiones con
   `crear`, `reemplazar`, `obtener` y reloj inyectable para la inactividad; plantilla base, cabecera corrida, avisos y
-  colofón; guion de carga, ficha de sesión y actividad; configuración. · pendiente
+  colofón; guion de carga, ficha de sesión y actividad; configuración. · cumplido
 - Herramientas de pruebas en navegador y de accesibilidad, y versiones de dependencias (ADR-003, puntos 1 y 8). ·
-  pendiente
+  cumplido
 - Política de contenido de M14: debe permitir que M19 dibuje en el navegador el SVG obtenido del propio servidor para
-  producir el PNG, sin recursos externos (riesgo R-3). · pendiente
+  producir el PNG, sin recursos externos (riesgo R-3). · cumplido
 
 Con el **plan 003** (depende de este):
 

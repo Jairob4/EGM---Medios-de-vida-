@@ -19,7 +19,7 @@ from collections.abc import Callable
 from datetime import datetime
 from typing import Any
 
-from hypothesis import given
+from hypothesis import find, given, settings
 from hypothesis import strategies as st
 
 from egm.modelo import ResultadoLectura
@@ -47,6 +47,20 @@ def _recoger(estrategia: st.SearchStrategy[Any], mirar: Callable[[Any], set[str]
     return vistas
 
 
+def _buscar_cada_marca(
+    estrategia: st.SearchStrategy[Any], mirar: Callable[[Any], set[str]], esperadas: set[str]
+) -> None:
+    """Para cada marca esperada, busca a propósito un ejemplo que la traiga: no depende de la
+    muestra que produzca `hypothesis` en esta corrida (misma técnica que los extremos de tamaño)."""
+    for marca in sorted(esperadas):
+        buscada = find(
+            estrategia,
+            lambda e, marca=marca: marca in mirar(e),
+            settings=settings(max_examples=2000, database=None, derandomize=True, deadline=None),
+        )
+        assert marca in mirar(buscada)
+
+
 # ---- matrices_para_filtros --------------------------------------------------------------------
 
 
@@ -61,12 +75,19 @@ def test_las_matrices_para_filtros_se_leen_sin_error_de_contrato(matriz: c.Matri
 
 def test_las_matrices_para_filtros_respetan_el_maximo_de_documentos() -> None:
     """SC-002-01 (soporte): `max_documentos` acota el número de documentos."""
-    tamanos = _recoger(
-        c.matrices_para_filtros(max_documentos=4),
-        lambda m: {f"n{len(m.documentos())}"},
-    )
+    estrategia = c.matrices_para_filtros(max_documentos=4)
+    tamanos = _recoger(estrategia, lambda m: {f"n{len(m.documentos())}"})
     assert tamanos <= {"n0", "n1", "n2", "n3", "n4"}
-    assert {"n0", "n4"} <= tamanos
+    # Los extremos se buscan a propósito y no se esperan de una muestra fija: qué ejemplos produce
+    # `hypothesis` cambia con lo que el proceso ya importó (por ejemplo, la capa web cuando antes
+    # corren las pruebas de integración), y esta prueba no debe depender de esa suerte.
+    for extremo in (0, 4):
+        buscada = find(
+            estrategia,
+            lambda m, extremo=extremo: len(m.documentos()) == extremo,
+            settings=settings(max_examples=2000, database=None, derandomize=True, deadline=None),
+        )
+        assert len(buscada.documentos()) == extremo
 
 
 def _variantes(matriz: c.MatrizSintetica) -> set[str]:
@@ -106,21 +127,24 @@ def _variantes(matriz: c.MatrizSintetica) -> set[str]:
 
 def test_las_matrices_para_filtros_cubren_las_variantes_de_los_filtros() -> None:
     """SC-002-03 (soporte): años con extremos y no reconocidos, campos vacíos y «Sin nivel»."""
-    vistas = _recoger(c.matrices_para_filtros(), _variantes)
-    assert vistas >= {
-        "anio_entero",
-        "anio_extremo",
-        "anio_texto",
-        "anio_vacio",
-        "fuente_con_valor",
-        "fuente_vacia",
-        "metodologia_con_valor",
-        "metodologia_vacia",
-        "empirico_con_nivel",
-        "empirico_sin_nivel_vacio",
-        "empirico_sin_nivel_no_aplica",
-        "no_empirico",
-    }
+    _buscar_cada_marca(
+        c.matrices_para_filtros(),
+        _variantes,
+        {
+            "anio_entero",
+            "anio_extremo",
+            "anio_texto",
+            "anio_vacio",
+            "fuente_con_valor",
+            "fuente_vacia",
+            "metodologia_con_valor",
+            "metodologia_vacia",
+            "empirico_con_nivel",
+            "empirico_sin_nivel_vacio",
+            "empirico_sin_nivel_no_aplica",
+            "no_empirico",
+        },
+    )
 
 
 def test_los_anios_no_reconocidos_son_texto_que_la_lectura_no_reconoce() -> None:
@@ -145,6 +169,22 @@ def test_los_anios_no_reconocidos_son_texto_que_la_lectura_no_reconoce() -> None
                 assert leido == escrito
 
     corre()
+    # Una matriz con algún año de texto se busca a propósito y se comprueba aparte.
+    con_texto = find(
+        c.matrices_para_filtros(max_documentos=10),
+        lambda m: any(isinstance(d.get(ANIO), str) for d in m.documentos()),
+        settings=settings(max_examples=2000, database=None, derandomize=True, deadline=None),
+    )
+    resultado = procesar(con_texto.a_bytes(), "azar.xlsx", FECHA)
+    assert isinstance(resultado, ResultadoLectura)
+    for escrito, leido in zip(
+        [d.get(ANIO) for d in con_texto.documentos()],
+        [d.anio for d in resultado.corpus.documentos],
+        strict=True,
+    ):
+        if isinstance(escrito, str):
+            assert isinstance(leido, AnioNoReconocido)
+            encontrado.append(True)
     assert encontrado
 
 
@@ -201,23 +241,26 @@ def _de_seleccion(seleccion: c.SeleccionDeFiltro) -> set[str]:
 
 def test_las_selecciones_cubren_sin_tocar_todos_uno_y_varios_valores() -> None:
     """SC-002-03 (soporte): los tres casos de cada control y los de la regla de «activo»."""
-    vistas = _recoger(_selecciones((2010, 2020)), _de_seleccion)
-    assert vistas >= {
-        "fuente_sin_tocar",
-        "fuente_todos",
-        "fuente_uno",
-        "fuente_varios",
-        "metodologia_sin_tocar",
-        "metodologia_todos",
-        "metodologia_uno",
-        "nivel_sin_tocar",
-        "nivel_todos",
-        "nivel_varios",
-        "anios_sin_tocar",
-        "anios_completo",
-        "anios_un_anio",
-        "anios_rango",
-    }
+    _buscar_cada_marca(
+        _selecciones((2010, 2020)),
+        _de_seleccion,
+        {
+            "fuente_sin_tocar",
+            "fuente_todos",
+            "fuente_uno",
+            "fuente_varios",
+            "metodologia_sin_tocar",
+            "metodologia_todos",
+            "metodologia_uno",
+            "nivel_sin_tocar",
+            "nivel_todos",
+            "nivel_varios",
+            "anios_sin_tocar",
+            "anios_completo",
+            "anios_un_anio",
+            "anios_rango",
+        },
+    )
 
 
 def test_sin_anios_reconocidos_el_control_de_anio_nunca_se_selecciona() -> None:

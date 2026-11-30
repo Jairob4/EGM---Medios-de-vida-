@@ -107,7 +107,9 @@ rechazo y de estructura usan `role="alert"`; los de estado, `role="status"`. El 
   columna o tabla dicen cuál. Ejemplo de la v4: «N.º 7, columna «Enfoque de género/diferencial», valor «…»: no
   empieza por Sí, No o Parcial, como pide la hoja Instrucciones. Queda como «Sin clasificar».» Pendientes: «6
   estudios empíricos aún no entran al mapa: N.º 10, 11, 13, 15, 16 y 24. Según la regla de la hoja Instrucciones, un
-  estudio empírico entra al mapa cuando tiene la intervención y al menos una dimensión marcada.» Nota: «Columnas no
+  estudio empírico entra al mapa cuando tiene la intervención y al menos una dimensión marcada.» Con uno solo: «1
+  estudio empírico aún no entra al mapa: N.º 10.»; un documento sin N.º se nombra por su fila: «fila 12». (El N.º del
+  ejemplo es solo ilustrativo del formato.) Nota: «Columnas no
   usadas: Observaciones».
 - **Estados**: sin advertencias, el desplegable no aparece; E4 para los errores de estructura (F-001-4).
 - **Cubre**: US-001-2.1 a 2.16 (las de estructura, por E4); FR-001-10, FR-001-12, FR-001-18, FR-001-21, FR-001-24;
@@ -163,7 +165,8 @@ rechazo y de estructura usan `role="alert"`; los de estado, `role="status"`. El 
 - **Teclado** (patrón `grid` de WAI-ARIA): un solo Tab entra a la cajonera; flechas para moverse; Inicio y Fin en la
   fila; Ctrl+Inicio y Ctrl+Fin en la tabla; Intro o Espacio abren el cajón o la definición. Cada cajón tiene su
   etiqueta: «Acompañamiento técnico por Humano: 1 estudio, de evaluación de impacto»; «Transferencia de activos por
-  Social: ningún estudio registrado».
+  Social: ningún estudio registrado». Con varios niveles: «Intervención A por Dimensión 1: 3 estudios, 2 de evaluación
+  de impacto y 1 de estudio de caso». (Los nombres y cifras del ejemplo son solo ilustrativos del formato.)
 - **Estados**: E5, E5 con filtros, avisos de verificación y advertencias (F-001-2, F-001-3).
 - **Cubre**: US-002-1.1 a 1.7; FR-002-01 a FR-002-04, FR-002-17; NFR-000-04, 05, 08, 10; SC-002-01, SC-002-04,
   SC-000-08, SC-000-10.
@@ -225,9 +228,14 @@ rechazo y de estructura usan `role="alert"`; los de estado, `role="status"`. El 
   activos, el nombre del archivo y la fecha de lectura.» La imagen lleva el mismo mapa (filas, columnas, burbujas,
   números, rótulos de cajón vacío o con filtros) y una cabecera con filtros, archivo y fecha. El libro .xlsx lleva esa
   misma nota en su cabecera y una tabla de conteos por cajón (con desglose por nivel). Nunca se escribe en la matriz
-  cargada.
+  cargada. Nombres de los archivos: `mapa-de-evidencias.png`, `mapa-de-evidencias.svg` y `conteos-del-mapa.xlsx`. La
+  imagen PNG se dibuja al doble del tamaño del SVG. El libro .xlsx lleva como autor «EGM · Medios de vida». [Fuente:
+  decisión de Jairo, 30-nov-2026]
 - **Estados**: con filtros activos, la descarga lleva lo aplicado, no las selecciones sin aplicar (E6). Mientras se
-  prepara: «Preparando la descarga.»
+  prepara: «Preparando la descarga.» Si no se puede preparar (sin respuesta del servidor, una respuesta con error o una
+  imagen que no se puede dibujar), la misma región dice «No se pudo preparar la descarga. Pulse de nuevo el botón para
+  intentarlo.», no se descarga nada y el texto se borra al pulsar de nuevo una descarga. Si la sesión terminó, se ve la
+  vista de carga (E8).
 - **Cubre**: US-002-5.1, 5.2; FR-002-16; NFR-000-09; SC-002-05. Decisión de Jairo: PNG con SVG adicional; conteos en
   .xlsx (NC-ADR003-1).
 
@@ -323,7 +331,7 @@ rechazo y de estructura usan `role="alert"`; los de estado, `role="status"`. El 
    **Nivel 2 en oscuro**: relleno `#8AA0C2`, para separarlo del nivel 1 (1.63:1 → 2.24:1); el nivel se lee además
    por borde, número y leyenda.
 3. **«Sin nivel»**: borde doble sin relleno, distinto del punteado del nivel 4 y del discontinuo del cajón vacío.
-   Nivel nuevo del archivo: trama diagonal derivada, con advertencia de diseño (NFR-000-06).
+   Niveles nuevos del archivo: cada uno toma, por su posición en la lista, una de 4 tramas derivadas distinguibles en escala de grises; si hay más niveles nuevos que tramas, se repiten en el mismo orden (NFR-000-06, NFR-000-10, SC-000-10).
 4. **Aviso de inactividad (E7)**: WCAG 2.2.1 (nivel A, dentro de NFR-000-04) exige avisar antes de un límite de tiempo
    y permitir extenderlo. Los 45 minutos no cambian.
 5. **Título**: «Evidencias sobre medios de vida» en la cabecera y «Mapa de evidencias» en la vista, sin «brechas», para

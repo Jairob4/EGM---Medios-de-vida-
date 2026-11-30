@@ -169,3 +169,18 @@ def test_un_modulo_vacio_o_con_biblioteca_estandar_cumple() -> None:
     """SC-000-14: un archivo vacío y uno con solo biblioteca estándar no tienen infracciones."""
     assert _infracciones("", "egm.verificacion") == []
     assert _infracciones("import io\nfrom dataclasses import dataclass", "egm.modelo") == []
+
+
+# --- Plan 002: M06 `egm.filtros` y M12 `egm.definiciones` (T-002-48) ---------------------------
+
+
+@pytest.mark.parametrize("modulo", ["egm.filtros", "egm.definiciones"])
+def test_m06_y_m12_no_importan_la_capa_web(modulo: str) -> None:
+    """SC-000-14, NFR-000-14 (apoyo; T-002-48): M06 y M12 existen, no importan `app` ni una
+    biblioteca web, y tampoco `openpyxl` (arquitectura §4.1, reglas 1 y 3)."""
+    archivos = dict(_modulos_del_nucleo())
+    assert modulo in archivos
+    codigo = archivos[modulo].read_text(encoding="utf-8")
+    assert _infracciones(codigo, modulo) == []
+    raices = {n.split(".")[0] for n in _importados(codigo, modulo)}
+    assert raices.isdisjoint(PROHIBIDOS_WEB | {BIBLIOTECA_DE_LIBROS})

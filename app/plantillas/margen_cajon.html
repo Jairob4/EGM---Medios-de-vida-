@@ -1,0 +1,43 @@
+{#-
+  V4 El margen con las fichas de un cajón. M18, T-002-31. Cubre: US-002-2.1 a 2.4; FR-002-04 a FR-002-07, FR-002-14;
+  SC-002-02; NFR-000-04, NFR-000-05, NFR-000-13; flujos.md F-002-2; boceto docs/interfaz/bocetos/mapa.html.
+
+  Fragmento de GET /cajon/<fila>/<columna>: htmx lo coloca dentro de <aside id="margen"> (la cajonera pide la ruta con el
+  evento «egm:cajon», ver _cajonera.html). También lo incluye mapa.html cuando el mapa se pide con ?fila=&columna= (al
+  volver de la ficha completa).
+
+  Campos del contexto:
+    vista : VistaCajon   ver app/presentacion.py. Esta plantilla no cuenta ni escribe textos de datos: el título, el
+                         resumen («3 estudios: N.º 1, 2 y 3.») y la nota del cajón vacío llegan escritos; la referencia
+                         va tal cual y la escapa Jinja2 (nunca |safe).
+
+  Ganchos para M19 (egm.js):
+    [data-egm-foco-margen]   el título del margen: tras colocar el fragmento recibe el foco; data-egm-texto-anuncio es lo
+                             que se anuncia («Fichas de … abiertas en el margen»)
+
+  Cajón vacío: solo el título y la nota (sin fichas). Con filtros activos la nota dice «con los filtros activos» y nunca
+  «brecha» (FR-002-14); ya viene así en `vista.resumen`.
+-#}
+<h2 id="margen-titulo" tabindex="-1" data-egm-foco-margen data-egm-texto-anuncio="{{ vista.anuncio }}">{{ vista.titulo }}</h2>
+<div class="nota-margen"><p>{{ vista.resumen }}</p></div>
+{%- for estudio in vista.fichas %}
+<article class="ficha ficha--abierta" aria-labelledby="ficha-{{ estudio.posicion }}">
+  <h3 id="ficha-{{ estudio.posicion }}">{{ estudio.titulo }}</h3>
+{%- if estudio.referencia %}
+  <p class="referencia">{{ estudio.referencia }}</p>
+{%- endif %}
+{%- if estudio.enlace %}
+  <p><a class="enlace-ficha" href="{{ estudio.enlace.destino }}" target="_blank" rel="noopener noreferrer" aria-describedby="ficha-{{ estudio.posicion }}">{{ estudio.enlace.rotulo }}</a></p>
+{%- endif %}
+  <dl>
+{%- if estudio.anio %}
+    <dt>Año</dt><dd>{{ estudio.anio }}</dd>
+{%- endif %}
+    <dt>Nivel de evidencia</dt><dd><span class="muestra {{ estudio.clase_nivel }}" aria-hidden="true"></span>{{ estudio.nivel }}</dd>
+{%- if estudio.tipo_fuente %}
+    <dt>Tipo de fuente</dt><dd>{{ estudio.tipo_fuente }}</dd>
+{%- endif %}
+  </dl>
+  <p><a class="enlace-ficha" href="/" hx-get="{{ estudio.ficha.destino }}" hx-target="#contenido" hx-swap="innerHTML" aria-describedby="ficha-{{ estudio.posicion }}">{{ estudio.ficha.rotulo }}</a></p>
+</article>
+{%- endfor %}

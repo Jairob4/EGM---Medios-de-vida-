@@ -11,7 +11,12 @@
  * como máximo una vez por minuto (el primero tras un silencio sale de inmediato, y el último de un
  * minuto con actividad sale al cumplirse), aviso de cierre al ocultarse la página (`pagehide`: no
  * al cambiar de pestaña), aviso E7 a los 43 minutos con su temporizador y «Seguir con la sesión»,
- * y E8 a los 45 minutos. Los demás comportamientos de los planes 002 y 003 se agregan después.
+ * y E8 a los 45 minutos. Plan 002, historia 4 (T-002-25): tras «Actualizar vista» y «Restablecer»,
+ * el foco pasa a la frase de resumen y la región de anuncios dice que la vista cambió. Plan 002,
+ * historias 2 y 3 (T-002-32, T-002-37): al abrir un cajón o una definición el foco pasa al título del
+ * margen (que se anuncia), y al volver de la ficha completa regresa al cajón. Plan 002, historia 5
+ * (T-002-41): las descargas del mapa (PNG, SVG y conteos en Excel). Los demás comportamientos de
+ * los planes 002 y 003 se agregan después.
  *
  * Los textos que ve la persona vienen de las plantillas (atributos `data-egm-texto-*`) o del
  * servidor; este archivo no escribe ninguno propio.
@@ -21,6 +26,11 @@
  *   #estado-carga[data-egm-texto-leyendo]   estado E1
  *   #estado-pagina[data-egm-texto-recuperando]   estado E9
  *   #mensajes, #contenido, #anuncio, [data-egm-foco], [data-egm-descartar], .corte
+ *   form[data-egm-filtros], [data-egm-resumen][data-egm-texto-anuncio]   (_filtros.html)
+ *   #margen, [data-egm-foco-margen][data-egm-texto-anuncio]   (margen_cajon.html, margen_definicion.html)
+ *   [data-egm-cajon][data-egm-regreso]   (_cajonera.html)
+ *   button[data-egm-descargar][data-egm-ruta][data-egm-nombre], [data-egm-descarga-estado]
+ *     [data-egm-texto-preparando]   (_descargas.html)
  *   [data-egm-aviso] (E7, llega con `hidden`), [data-egm-temporizador] (`m:ss`), [data-egm-seguir]
  */
 (function () {
@@ -270,6 +280,72 @@
     }
   });
 
+  // --- Filtros: foco y anuncio de la frase de resumen (plan 002, T-002-25; NFR-000-04) ---------
+
+  // Verdadero desde que sale una petición del formulario de filtros («Actualizar vista» o
+  // «Restablecer») hasta que su respuesta se coloca. Otras peticiones de htmx no lo cambian.
+  let peticionDeFiltros = false;
+
+  document.addEventListener('htmx:beforeRequest', function (evento) {
+    const origen = evento.detail.elt;
+    peticionDeFiltros = origen instanceof Element && origen.closest('[data-egm-filtros]') !== null;
+  });
+
+  // Si la petición no llega a colocar nada (sin conexión, error), la marca no se queda para la siguiente.
+  ['htmx:sendError', 'htmx:timeout', 'htmx:responseError'].forEach(function (tipo) {
+    document.addEventListener(tipo, function () {
+      peticionDeFiltros = false;
+    });
+  });
+
+  /**
+   * Pasa el foco a la frase de resumen y anuncia la actualización. El intercambio de htmx destruye
+   * el botón que se pulsó (el formulario se dibuja de nuevo), así que el foco se coloca aquí, ya
+   * asentado el fragmento nuevo. La frase misma la lee el lector de pantalla al recibir el foco;
+   * la región de anuncios dice, en su texto breve, que la vista cambió.
+   * Devuelve falso si la respuesta no trae la frase (por ejemplo, la vista de carga).
+   */
+  function enfocarResumen(region) {
+    const resumen = region.querySelector('[data-egm-resumen]');
+    if (!resumen) {
+      return false;
+    }
+    resumen.focus();
+    anunciar(resumen.getAttribute('data-egm-texto-anuncio'));
+    return true;
+  }
+
+  // --- Margen: fichas y definiciones (plan 002, T-002-32 y T-002-37; NFR-000-04) ---------------
+
+  /**
+   * Un cajón o un nombre de fila o columna acaba de colocar su fragmento en el margen: el foco pasa al
+   * título del margen (el nombre del cajón o de la fila o columna) y, si el título trae un texto breve
+   * (`data-egm-texto-anuncio`, «Fichas de … abiertas en el margen»), la región de anuncios lo dice. En
+   * pantallas angostas el margen queda debajo de la cajonera: enfocar el título también lo trae a la vista.
+   */
+  function enfocarMargen(margen) {
+    const titulo = margen.querySelector('[data-egm-foco-margen]');
+    if (!titulo) {
+      return;
+    }
+    titulo.focus();
+    anunciar(titulo.getAttribute('data-egm-texto-anuncio'));
+  }
+
+  /**
+   * Al volver de la ficha completa («Volver al mapa»), el mapa llega con el cajón seleccionado y el
+   * foco regresa a él, no al título de la página. Devuelve falso si la respuesta no trae ese cajón
+   * (una carga, un filtro): el foco sigue la regla de siempre.
+   */
+  function enfocarCajonDeRegreso(region) {
+    const cajon = region.querySelector('[data-egm-cajon][data-egm-regreso]');
+    if (!cajon) {
+      return false;
+    }
+    cajon.focus();
+    return true;
+  }
+
   // Una vez colocado un fragmento: el foco pasa al elemento marcado y, si la vista ya no tiene
   // matriz, la ficha deja de servir. Los intercambios fuera de banda (cabecera y colofón) también
   // disparan este evento: solo cuentan los de #contenido y #mensajes.
@@ -287,9 +363,15 @@
       } else {
         anclar(); // la respuesta del servidor contó como actividad
       }
-      enfocar(sitio);
+      const deFiltros = peticionDeFiltros;
+      peticionDeFiltros = false;
+      if (!(deFiltros && enfocarResumen(sitio)) && !enfocarCajonDeRegreso(sitio)) {
+        enfocar(sitio);
+      }
     } else if (sitio.id === 'mensajes') {
       enfocar(sitio);
+    } else if (sitio.id === 'margen') {
+      enfocarMargen(sitio);
     }
   });
 
@@ -549,6 +631,136 @@
   window.addEventListener('pageshow', function (evento) {
     if (evento.persisted) {
       enviarLatido();
+    }
+  });
+
+  // --- Descargas del mapa (plan 002, T-002-41; FR-002-16, ADR-003 punto 7, NC-INT-4) -----------
+
+  // El PNG se dibuja al doble del tamaño del SVG para que se vea nítido en un documento.
+  const ESCALA_DEL_PNG = 2;
+
+  /**
+   * Dibuja el SVG que entregó el servidor, tal cual (sin cambiar ni recalcular su contenido), en un
+   * lienzo y devuelve el PNG. La imagen se carga desde un URI `data:` (la política de contenido lo
+   * admite) y el lienzo no queda marcado como ajeno. Sin otra petición al servidor.
+   */
+  function convertirAPng(textoSvg) {
+    return new Promise(function (resolver, rechazar) {
+      const raiz = new DOMParser().parseFromString(textoSvg, 'image/svg+xml').documentElement;
+      const ancho = parseInt(raiz.getAttribute('width'), 10);
+      const alto = parseInt(raiz.getAttribute('height'), 10);
+      if (!(ancho > 0 && alto > 0)) {
+        rechazar(new Error('SVG sin tamaño'));
+        return;
+      }
+      const imagen = new Image();
+      imagen.onload = function () {
+        const lienzo = document.createElement('canvas');
+        lienzo.width = ancho * ESCALA_DEL_PNG;
+        lienzo.height = alto * ESCALA_DEL_PNG;
+        lienzo.getContext('2d').drawImage(imagen, 0, 0, lienzo.width, lienzo.height);
+        lienzo.toBlob(function (blob) {
+          if (blob) {
+            resolver(blob);
+          } else {
+            rechazar(new Error('PNG vacío'));
+          }
+        }, 'image/png');
+      };
+      imagen.onerror = function () {
+        rechazar(new Error('SVG ilegible'));
+      };
+      imagen.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(textoSvg);
+    });
+  }
+
+  /** Entrega `blob` al navegador como una descarga con ese nombre. */
+  function guardarArchivo(blob, nombre) {
+    const enlace = document.createElement('a');
+    const direccion = window.URL.createObjectURL(blob);
+    enlace.href = direccion;
+    enlace.download = nombre;
+    enlace.hidden = true;
+    document.body.appendChild(enlace);
+    enlace.click();
+    enlace.remove();
+    window.setTimeout(function () {
+      window.URL.revokeObjectURL(direccion);
+    }, 1000);
+  }
+
+  /**
+   * Un botón de «Descargar»: pide el archivo al servidor con la ficha de la sesión (la ruta lleva
+   * el filtro aplicado) y lo entrega. El PNG se obtiene del mismo SVG de M20: la única petición es
+   * la de ese SVG. Mientras se prepara, la región de estado dice «Preparando la descarga.» (el
+   * texto lo trae la plantilla) y los botones quedan inactivos. Si el servidor responde con una
+   * vista (la sesión terminó), se coloca como cualquier otra y no se descarga nada. Si no se puede
+   * preparar (sin respuesta, respuesta con error o imagen que no se puede dibujar), la misma región
+   * dice el texto de fallo de la plantilla (F-002-5), no se descarga nada y los botones quedan
+   * activos; el texto se borra al empezar la descarga siguiente.
+   */
+  async function descargar(boton) {
+    const formato = boton.getAttribute('data-egm-descargar');
+    const ruta = boton.getAttribute('data-egm-ruta');
+    const nombre = boton.getAttribute('data-egm-nombre');
+    const ficha = leerFicha();
+    if (!ruta || !nombre || !ficha) {
+      return;
+    }
+    const botones = document.querySelectorAll('[data-egm-descargar]');
+    const estado = document.querySelector('[data-egm-descarga-estado]');
+    botones.forEach(function (b) {
+      b.disabled = true;
+    });
+    let fallo = false;
+    if (estado) {
+      estado.textContent = estado.getAttribute('data-egm-texto-preparando') || '';
+    }
+    try {
+      const respuesta = await window.fetch(ruta, {
+        headers: { [CABECERA_SESION]: ficha },
+        cache: 'no-store',
+        credentials: 'same-origin',
+      });
+      anclar(); // el servidor contó la descarga como actividad
+      const tipo = respuesta.headers.get('Content-Type') || '';
+      if (tipo.startsWith('text/html')) {
+        const destino = respuesta.headers.get(CABECERA_DESTINO);
+        if (DESTINOS.includes(destino)) {
+          window.htmx.swap('#' + destino, await respuesta.text(), { swapStyle: 'innerHTML' });
+        }
+        return;
+      }
+      if (!respuesta.ok) {
+        fallo = true;
+        return;
+      }
+      if (formato === 'png') {
+        guardarArchivo(await convertirAPng(await respuesta.text()), nombre);
+      } else {
+        guardarArchivo(await respuesta.blob(), nombre);
+      }
+    } catch (error) {
+      // Sin respuesta o sin poder dibujar la imagen: no se descarga nada y la persona puede reintentar.
+      fallo = true;
+    } finally {
+      if (boton.isConnected) {
+        botones.forEach(function (b) {
+          b.disabled = false;
+        });
+        if (estado) {
+          estado.textContent = fallo ? estado.getAttribute('data-egm-texto-fallo') || '' : '';
+        }
+        boton.focus();
+      }
+    }
+  }
+
+  document.addEventListener('click', function (evento) {
+    const origen = evento.target;
+    const boton = origen instanceof Element ? origen.closest('[data-egm-descargar]') : null;
+    if (boton && !boton.disabled) {
+      descargar(boton);
     }
   });
 

@@ -1,0 +1,80 @@
+{#-
+  V7 «Filtros y leyenda» y frase de resumen. M18, T-002-24. Cubre: US-002-4.1 a 4.14; FR-002-09 a FR-002-14, FR-002-19;
+  NFR-000-04, NFR-000-05, NFR-000-10, NFR-000-13; flujos.md F-002-4 y estados E5 con filtros y E6; boceto
+  docs/interfaz/bocetos/mapa.html.
+
+  Fragmento: lo incluye mapa.html (y, con la historia 5 del plan 003, el tablero). Dibuja `vista.filtros`
+  (VistaFiltros, ver app/presentacion.py) y no cuenta, no suma ni escribe textos de datos. Todo lo que muestra es lo
+  ÚLTIMO APLICADO; las selecciones sin aplicar viven solo en los controles y se pierden al cambiar de vista (E6).
+
+  Campos del contexto:
+    vista : VistaMapa   vista.filtros (el bloque), vista.con_filtros, vista.muestra_vacio, vista.nota_tamano,
+                        vista.aviso_filtros_sin_estudios
+
+  Un solo formulario (POST) con todos los controles y los dos botones; htmx lo envía sin recargar la página:
+    «Actualizar vista»  envía el formulario a `ruta_actualizar` (hx-post del formulario, botón de envío)
+    «Restablecer»       botón del mismo formulario con su propio hx-post a `ruta_restablecer`; no manda lo marcado
+  Ambos reemplazan #contenido (la respuesta trae X-EGM-Destino: contenido) y la ficha de sesión la pone egm.js.
+  Marcar o desmarcar un control no envía nada: la petición sale solo al pulsar un botón (FR-002-19, P-002-29).
+  Cada control va en el formulario aunque ninguna casilla esté marcada; las casillas llevan la POSICIÓN como valor.
+
+  Ganchos para M19 (egm.js):
+    form[data-egm-filtros]    sus peticiones (el envío y «Restablecer») pasan el foco a la frase de resumen al llegar
+    p[data-egm-resumen]       la frase de resumen: tabindex="-1", siempre visible, recibe el foco tras cada
+                              actualización; data-egm-texto-anuncio es el texto breve que se anuncia (aria-live)
+
+  Sin estilos en línea (ADR-003, punto 6). El color nunca es lo único: cada nivel lleva muestra de tono y borde, su
+  nombre y su cuenta escritos; la casilla marcada se ve por la marca, no por el color.
+-#}
+{%- macro lista_de_casillas(control) %}
+    <fieldset>
+      <legend>{{ control.titulo }}</legend>
+{%- for opcion in control.opciones %}
+      <label class="opcion" for="{{ opcion.identificador }}"><input type="checkbox" id="{{ opcion.identificador }}" name="{{ control.campo }}" value="{{ opcion.valor }}"{% if opcion.marcada %} checked{% endif %}><span>{{ opcion.rotulo }}</span></label>
+{%- endfor %}
+    </fieldset>
+{%- endmacro %}
+{%- set filtros = vista.filtros %}
+<details class="filtros" open>
+  <summary>{{ filtros.titulo }}</summary>
+  <form class="filtros-formulario" method="post" hx-post="{{ filtros.ruta_actualizar }}" hx-target="#contenido" hx-swap="innerHTML" data-egm-filtros>
+  <div class="filtros-grupos">
+{{- lista_de_casillas(filtros.tipo_fuente) }}
+{{- lista_de_casillas(filtros.metodologia) }}
+    <fieldset>
+      <legend>{{ filtros.titulo_niveles }}</legend>
+{%- for nivel in filtros.niveles %}
+      <label class="opcion" for="{{ nivel.identificador }}"><input type="checkbox" id="{{ nivel.identificador }}" name="{{ filtros.campo_nivel }}" value="{{ nivel.valor }}"{% if nivel.marcado %} checked{% endif %}{% if loop.last and filtros.nota_sin_nivel %} aria-describedby="nota-sin-nivel"{% endif %}><span class="muestra {{ nivel.clase }}" aria-hidden="true"></span><span>{{ nivel.nombre }} <span class="leyenda-cuenta">({{ nivel.cuenta }})</span></span></label>
+{%- endfor %}
+{%- if filtros.nota_sin_nivel %}
+      <p id="nota-sin-nivel" class="leyenda-cuenta">{{ filtros.nota_sin_nivel }}</p>
+{%- endif %}
+{%- if vista.nota_tamano %}
+      <p class="leyenda-cuenta">{{ vista.nota_tamano }}</p>
+{%- endif %}
+    </fieldset>
+{%- if filtros.anios %}
+    <fieldset>
+      <legend>{{ filtros.anios.titulo }}</legend>
+      <div class="anio">
+        <label for="filtro-desde">{{ filtros.anios.rotulo_desde }}<input type="number" id="filtro-desde" name="{{ filtros.anios.campo_desde }}" value="{{ filtros.anios.desde }}" min="{{ filtros.anios.minimo }}" max="{{ filtros.anios.maximo }}" inputmode="numeric"></label>
+        <label for="filtro-hasta">{{ filtros.anios.rotulo_hasta }}<input type="number" id="filtro-hasta" name="{{ filtros.anios.campo_hasta }}" value="{{ filtros.anios.hasta }}" min="{{ filtros.anios.minimo }}" max="{{ filtros.anios.maximo }}" inputmode="numeric"></label>
+      </div>
+      <p class="leyenda-cuenta">Ambos años se incluyen.</p>
+    </fieldset>
+{%- endif %}
+  </div>
+  <p class="filtros-muestra"><span class="muestra muestra--vacio" aria-hidden="true"></span><span>{{ vista.muestra_vacio }}</span></p>
+  <div class="filtros-acciones">
+    <button class="boton boton--principal" type="submit">{{ filtros.boton_actualizar }}</button>
+    <button class="boton" type="button" hx-post="{{ filtros.ruta_restablecer }}" hx-params="none" hx-target="#contenido" hx-swap="innerHTML">{{ filtros.boton_restablecer }}</button>
+    <p class="filtros-e6">{{ filtros.texto_e6 }}</p>
+  </div>
+  </form>
+</details>
+<p class="resumen-filtros{% if vista.con_filtros %} resumen-filtros--activo{% endif %}" tabindex="-1" data-egm-resumen data-egm-texto-anuncio="Vista actualizada.">{{ filtros.resumen }}</p>
+{%- if vista.aviso_filtros_sin_estudios %}
+<div class="mensaje">
+<p>{{ vista.aviso_filtros_sin_estudios }}</p>
+</div>
+{%- endif %}

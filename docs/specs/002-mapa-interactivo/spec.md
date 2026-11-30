@@ -221,7 +221,7 @@ La persona descarga el mapa para llevarlo a un documento o presentación.
 - ¿Qué pasa si un estudio tiene vacío el campo que se filtra? No cumple ningún valor de ese filtro y no aparece mientras el filtro esté activo; «n de N» lo refleja. En el nivel de evidencia rige la excepción de «Sin nivel» (FR-002-12).
 - ¿Qué pasa si no hay ningún estudio en el mapa? Se muestran todas las filas y columnas con el rótulo de celda en 0 y una advertencia de que aún no hay estudios codificados.
 - ¿Qué pasa si los filtros dejan el mapa sin estudios? Se muestra «0 de N» y el rótulo con filtros activos en todas las celdas.
-- ¿Qué pasa si un nivel de evidencia nuevo se agrega a la lista? Aparece en la leyenda y en el filtro, con su propio color.
+- ¿Qué pasa si un nivel de evidencia nuevo se agrega a la lista? Aparece en la leyenda y en el filtro con su propia muestra (relleno y borde), distinta de la de los demás niveles; si se agregan más niveles nuevos que muestras derivadas tiene el diseño, las muestras se repiten en el mismo orden y el nivel se distingue por su nombre en la leyenda, por el número escrito y por la etiqueta de cada celda.
 - ¿Qué pasa si un estudio del mapa no tiene nivel de evidencia, o tiene un nivel que empieza por «No aplica» o que no está en la lista? Un estudio con un nivel que empieza por «No aplica», o que no está en la lista, se trata como «Sin nivel»: se cuenta y se muestra así, sin asignarle ningún nivel. La leyenda agrega la entrada «Sin nivel», y el estudio solo sale al ocultarla (FR-002-12). Es provisional.
 - ¿Qué pasa si solo hay documentos no empíricos sin nivel y ningún estudio del mapa sin nivel? La entrada «Sin nivel» aparece igual en la leyenda del mapa y en la del tablero, porque el control es uno solo, y en el mapa cuenta 0 estudios (FR-002-12). [Fuente: decisión de Jairo, 21-nov-2026]
 - ¿Qué pasa con un estudio con año no reconocido? No cumple un filtro de año activo; sin ese filtro, se cuenta normalmente.
@@ -256,7 +256,7 @@ La persona descarga el mapa para llevarlo a un documento o presentación.
 
 - **Celda del mapa**: cruce de una intervención y una dimensión, con su conteo total, su conteo por nivel y su lista de N.º.
 - **Estudio empírico**: estudio del mapa, con sus datos y textos para el detalle.
-- **Nivel de evidencia**: categoría de la leyenda, con su color y su estado visible u oculto.
+- **Nivel de evidencia**: categoría de la leyenda, con su muestra y su estado visible u oculto.
 - **Filtro**: selección de valores o rango de años activa, compartida con el tablero.
 - **Definición**: texto de una intervención o dimensión, tomado de un archivo de texto aparte.
 

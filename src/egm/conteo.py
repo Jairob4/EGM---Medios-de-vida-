@@ -210,8 +210,10 @@ def _celdas_por_nivel(
 ) -> Mapping[Clave, Mapping[str, list[RefFila]]]:
     """Las filas de cada $S(i, j)$ repartidas por nivel: los niveles del esquema y «Sin nivel».
 
-    Un documento cuyo nivel no está en la lista del esquema (un valor fuera de lista, que el lector
-    advierte) se reparte en «Sin nivel»: no tiene un nivel de evidencia reconocido.
+    Desde COR-022 el lector (M05) ya deja como `SIN_NIVEL` el nivel que no está en la lista, de
+    modo que `Documento.nivel` coincide con este desglose. La comprobación de abajo es una defensa
+    para un `Documento` armado a mano con un nivel ajeno al esquema (lo respalda una prueba de
+    M07): no tiene un nivel de evidencia reconocido y se reparte en «Sin nivel».
     """
     niveles = (*esquema.niveles, SIN_NIVEL)
     filas: dict[Clave, dict[str, list[RefFila]]] = {

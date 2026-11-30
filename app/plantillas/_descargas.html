@@ -1,0 +1,31 @@
+{#-
+  V10 La sección «Descargar». M18, T-002-42. Cubre: US-002-5.1, US-002-5.2; FR-002-16; NFR-000-04, NFR-000-05,
+  NFR-000-13; flujos.md F-002-5; boceto docs/interfaz/bocetos/mapa.html.
+
+  Fragmento: lo incluye mapa.html, bajo el mapa y su margen. No lleva datos de la matriz ni cuenta nada: los tres
+  archivos los genera el servidor desde lo ÚLTIMO APLICADO (E6; M20) y esta plantilla solo ofrece los botones.
+
+  Tres botones («button», nunca enlaces: la ficha de sesión viaja en una cabecera y un enlace no la envía). Los atiende
+  el guion (app/cliente/egm.js, M19):
+    button[data-egm-descargar]   «png», «svg» o «xlsx»
+      data-egm-ruta              la ruta que se pide (GET): el PNG se dibuja en el navegador a partir del mismo SVG
+      data-egm-nombre            el nombre del archivo que se descarga
+    p[data-egm-descarga-estado]  región de estado (role="status"), vacía y sin espacio mientras no haya una descarga en
+                                 curso; el guion escribe en ella el texto de data-egm-texto-preparando y,
+                                 si no se puede preparar la descarga, el de data-egm-texto-fallo (F-002-5; COR-026)
+  Sin estilos en línea (ADR-003, punto 6). El estilo interno del SVG exportado, con los colores de los tokens «Fichero»,
+  lo escribe M20 dentro del propio SVG (app/exportacion.py).
+
+  Textos fijos de esta plantilla (flujos.md F-002-5): el título, la nota, los tres botones, «Preparando la descarga.» y
+  «No se pudo preparar la descarga. Pulse de nuevo el botón para intentarlo.».
+-#}
+<section class="descargas" aria-labelledby="titulo-descargar">
+<h2 id="titulo-descargar">Descargar</h2>
+<p class="descargas-nota">Los archivos muestran el mapa tal como lo ve ahora e indican los filtros activos, el nombre del archivo y la fecha de lectura.</p>
+<div class="filtros-acciones">
+<button class="boton" type="button" data-egm-descargar="png" data-egm-ruta="/exportar/mapa.svg" data-egm-nombre="mapa-de-evidencias.png">Descargar el mapa como imagen (PNG)</button>
+<button class="boton" type="button" data-egm-descargar="svg" data-egm-ruta="/exportar/mapa.svg" data-egm-nombre="mapa-de-evidencias.svg">Descargar el mapa como imagen vectorial (SVG)</button>
+<button class="boton" type="button" data-egm-descargar="xlsx" data-egm-ruta="/exportar/conteos.xlsx" data-egm-nombre="conteos-del-mapa.xlsx">Descargar los conteos (Excel)</button>
+</div>
+<p class="descargas-estado" role="status" data-egm-descarga-estado data-egm-texto-preparando="Preparando la descarga." data-egm-texto-fallo="No se pudo preparar la descarga. Pulse de nuevo el botón para intentarlo."></p>
+</section>

@@ -44,11 +44,24 @@
   --nivel-4-borde:   2px dotted var(--tinta-media);
   --sin-nivel-relleno: transparent;       /* «Sin nivel» (FR-002-12) */
   --sin-nivel-borde:   3px double var(--tinta-media);
-  /* Nivel nuevo que aparezca en la lista del archivo (NFR-000-06): estilo
-     derivado con trama; la capa web registra una advertencia de diseño. */
-  --nivel-derivado-relleno: repeating-linear-gradient(45deg,
-      var(--tinta-media) 0 2px, transparent 2px 5px);
-  --nivel-derivado-borde:   2px solid var(--tinta-media);
+  /* Nivel nuevo que aparezca en la lista del archivo (NFR-000-06, COR-025): K = 4
+     variantes con trama, una por posición, que se repiten en orden (la quinta
+     posición nueva repite la primera). Misma raya (2 px cada 5 px, como el
+     patrón del SVG exportado por M20), cuatro orientaciones: «/», «\», vertical
+     y horizontal. K lo fija app.presentacion.VARIANTES_DERIVADAS (P-002-69). */
+  --trama-trazo: var(--tinta-media);
+  --nivel-derivado-1-relleno: repeating-linear-gradient(-45deg,
+      var(--trama-trazo) 0 2px, transparent 2px 5px); /* rayas «/»  (M20: 45°) */
+  --nivel-derivado-1-borde:   2px solid var(--tinta-media);
+  --nivel-derivado-2-relleno: repeating-linear-gradient(45deg,
+      var(--trama-trazo) 0 2px, transparent 2px 5px); /* rayas «\»  (M20: -45°) */
+  --nivel-derivado-2-borde:   2px solid var(--tinta-media);
+  --nivel-derivado-3-relleno: repeating-linear-gradient(90deg,
+      var(--trama-trazo) 0 2px, transparent 2px 5px); /* rayas verticales (M20: 0°) */
+  --nivel-derivado-3-borde:   2px solid var(--tinta-media);
+  --nivel-derivado-4-relleno: repeating-linear-gradient(0deg,
+      var(--trama-trazo) 0 2px, transparent 2px 5px); /* rayas horizontales (M20: 90°) */
+  --nivel-derivado-4-borde:   2px solid var(--tinta-media);
 
   /* --- Tipografía ------------------------------------------------------- */
   /* Alegreya y Alegreya Sans (Huerta Tipográfica, licencia SIL OFL), servidas
@@ -137,6 +150,12 @@
   }
 }
 
+/* --- Contraste alto (colores forzados del sistema): la trama y su borde usan
+   el color de texto del sistema; los bordes siguen en egm.css ----------------- */
+@media (forced-colors: active) {
+  :root { --trama-trazo: CanvasText; }
+}
+
 /* --- Movimiento reducido -------------------------------------------------- */
 @media (prefers-reduced-motion: reduce) {
   :root { --entrada-ficha: 0ms; }
@@ -180,4 +199,11 @@
    leyenda; la etiqueta accesible del cajón dice el conteo por nivel. Así se
    leen conteo y nivel en escala de grises (SC-000-10). El cajón vacío se
    reconoce por su texto «ningún estudio registrado», no por el contorno.
+
+   Variantes derivadas (COR-025): el trazo de la trama es --tinta-media, que
+   da 5.65:1 sobre --cajon en claro y 7.57:1 en oscuro; el borde, el mismo
+   color. Las cuatro comparten tono y grosor y se distinguen por el giro de la
+   raya (a 5 px de paso, con la burbuja de 20 px de diámetro caben cuatro
+   rayas), además del número escrito y la leyenda. En contraste alto la raya
+   pasa a CanvasText (--trama-trazo). */
    ========================================================================== */

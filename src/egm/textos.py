@@ -13,7 +13,10 @@ F-001-3 (claves `verificacion.*`) y los cuerpos de las advertencias propias de M
 (`advertencia.<codigo>`). Plan 002, historia 1 (T-002-12): los rótulos del mapa (claves `mapa.*`;
 cajón vacío con y sin filtros, «Sin nivel», aviso de mapa sin estudios, etiqueta accesible del
 cajón,
-nota del tamaño máximo de la burbuja y estudios empíricos que aún no entran al mapa). Los planes
+nota del tamaño máximo de la burbuja y estudios empíricos que aún no entran al mapa). Historia 4
+(T-002-21): los textos de los filtros (claves `filtros.*`: título del bloque, rótulos de los
+controles y de los botones, texto fijo de E6, nota de «Sin nivel», cuenta de cada entrada de la
+leyenda, resumen de los filtros aplicados y mensaje de mapa vacío por filtros). Los planes
 siguientes agregan al catálogo las conclusiones y el resto de los rótulos.
 
 Las plantillas del catálogo marcan los datos con `%(nombre)s` (nombres sin guion bajo) y no con
@@ -77,9 +80,13 @@ __all__ = [
     "TextoMensaje",
     "TextoVerificacion",
     "advertencia",
+    "anuncio_de_cajon",
     "aviso_inactividad",
+    "aviso_filtros_sin_estudios",
     "aviso_mapa_sin_estudios",
     "cabecera_corrida",
+    "cuenta_en_el_mapa",
+    "numero_o_fila",
     "error_contrato",
     "etiqueta_cajon",
     "fecha",
@@ -92,9 +99,16 @@ __all__ = [
     "nota_tamano_maximo",
     "pendientes_del_mapa",
     "rechazo",
+    "resumen_de_filtros",
     "rotulo_advertencias",
     "rotulo_cajon_vacio",
     "rotulo_sin_nivel",
+    "titulo_de_filtros",
+    "resumen_de_cajon",
+    "rotulo_abrir_ficha",
+    "rotulo_volver_al_mapa",
+    "titulo_de_cajon",
+    "titulo_de_ficha",
     "verificacion",
 ]
 
@@ -382,8 +396,7 @@ CATALOGO: Final[Mapping[str, str]] = MappingProxyType(
         ),
         # --- Cabecera corrida (NFR-000-12): «Matriz: <nombre>, leída el <fecha>, <n> documentos».
         "cabecera.corte": "Matriz: %(nombre)s, leída el %(fecha)s, %(n)s documentos",
-        # --- Vista del resultado y avisos de lectura (V2; NC-P001-1).
-        "resultado.titulo": "Resultado de la lectura",
+        # --- Avisos de lectura (V2).
         "avisos.advertencias.una": "1 advertencia de lectura",
         "avisos.advertencias.varias": "%(n)s advertencias de lectura",
         # --- Colofón (flujos.md §6; ADR-005): los dos bloques siempre presentes.
@@ -428,8 +441,7 @@ CATALOGO: Final[Mapping[str, str]] = MappingProxyType(
         "mapa.etiqueta.cuantos_de_nivel": "%(n)s de %(nivel)s",
         "mapa.etiqueta.cuantos_sin_nivel": "%(n)s sin nivel",
         "mapa.etiqueta.sin_nivel": "sin nivel",
-        # [NEEDS CLARIFICATION: flujos.md no fija la redacción para un solo estudio empírico
-        # pendiente ni para uno sin N.º; propuesta que revisa Jairo en T-002-49.]
+        # F-001-2: «1 estudio empírico aún no entra al mapa: N.º 10.»; sin N.º, «fila 12».
         "mapa.pendientes.uno": "1 estudio empírico aún no entra al mapa: %(quienes)s. %(regla)s",
         "mapa.pendientes.varios": (
             "%(n)s estudios empíricos aún no entran al mapa: %(quienes)s. %(regla)s"
@@ -441,6 +453,96 @@ CATALOGO: Final[Mapping[str, str]] = MappingProxyType(
         "mapa.pendientes.numeros": "N.º %(numeros)s",
         "mapa.pendientes.filas_una": "fila %(filas)s",
         "mapa.pendientes.filas_varias": "filas %(filas)s",
+        # --- Filtros y leyenda (plan 002, historia 4; flujos.md F-002-4 y estado E6). Los textos
+        # que flujos.md fija van tal cual; los demás son la redacción de M10 y no dicen «brecha».
+        "filtros.titulo.ninguno": "Filtros y leyenda (ningún filtro activo)",
+        "filtros.titulo.uno": "Filtros y leyenda (1 filtro activo)",
+        "filtros.titulo.varios": "Filtros y leyenda (%(n)s filtros activos)",
+        "filtros.control.tipo_fuente": "Tipo de fuente",
+        "filtros.control.metodologia": "Metodología",
+        "filtros.control.nivel": "Nivel de evidencia",
+        "filtros.control.anio": "Año",
+        "filtros.anio.desde": "Desde",
+        "filtros.anio.hasta": "Hasta",
+        "filtros.boton.actualizar": "Actualizar vista",
+        "filtros.boton.restablecer": "Restablecer",
+        # E6: texto fijo junto a los botones.
+        "filtros.e6": (
+            "Los cambios en los filtros se aplican al pulsar «Actualizar vista». «Restablecer» "
+            "quita todos los filtros de inmediato, en el mapa y en el tablero."
+        ),
+        "filtros.nota_sin_nivel": (
+            "En el tablero, «Sin nivel» incluye también los documentos que no son estudios "
+            "empíricos."
+        ),
+        "filtros.cuenta.una": "1 estudio en el mapa",
+        "filtros.cuenta.varias": "%(n)s estudios en el mapa",
+        "filtros.resumen.sin_filtros": "Ningún filtro activo: el mapa muestra todos los estudios.",
+        "filtros.resumen.con_filtros": (
+            "Mostrando solo %(criterios)s: %(n)s de %(total)s estudios del mapa."
+        ),
+        "filtros.criterio.tipo_fuente": "tipo de fuente %(valores)s",
+        "filtros.criterio.metodologia": "metodología %(valores)s",
+        "filtros.criterio.nivel": "nivel de evidencia %(valores)s",
+        "filtros.criterio.anios": "años de %(desde)s a %(hasta)s",
+        "filtros.criterio.un_anio": "año %(anio)s",
+        "filtros.criterio.sin_valores": "sin ningún valor marcado",
+        "filtros.sin_estudios": (
+            "Ningún estudio del mapa cumple los filtros activos. Para volver a ver los estudios, "
+            "pulse «Restablecer» o cambie la selección y pulse «Actualizar vista»."
+        ),
+        # --- Detalle de un cajón, ficha y definiciones (plan 002, historias 2 y 3; F-002-2 y
+        # F-002-3). Los textos que flujos.md fija van tal cual.
+        "cajon.titulo": "%(fila)s por %(columna)s",
+        "cajon.anuncio": "Fichas de %(fila)s por %(columna)s abiertas en el margen",
+        "cajon.resumen.uno": "1 estudio: %(quienes)s.",
+        "cajon.resumen.varios": "%(n)s estudios: %(quienes)s.",
+        "cajon.numeros": "N.º %(numeros)s",
+        "cajon.filas_una": "fila %(filas)s",
+        "cajon.filas_varias": "filas %(filas)s",
+        "ficha.abrir_fuente": "Abrir la fuente",
+        "ficha.abrir_completa.numero": "Abrir la ficha completa del N.º %(numero)s",
+        "ficha.abrir_completa.fila": "Abrir la ficha completa de la fila %(fila)s",
+        "ficha.titulo.numero": "N.º %(numero)s",
+        "ficha.titulo.fila": "Fila %(fila)s",
+        "ficha.volver": "Volver al mapa",
+        "ficha.volver.cajon": "Volver al mapa: %(fila)s por %(columna)s",
+        "ficha.sin_texto": "Sin texto en la matriz.",
+        "ficha.dato.tipo_documento": "Tipo de documento",
+        "ficha.dato.tipo_fuente": "Tipo de fuente",
+        "ficha.dato.intervenciones": "Intervenciones",
+        "ficha.dato.metodologia": "Metodología",
+        "ficha.dato.dimensiones": "Dimensiones marcadas",
+        "ficha.dato.anio": "Año",
+        "ficha.dato.nivel": "Nivel de evidencia",
+        "ficha.texto.pais_poblacion": "País y población",
+        "ficha.texto.dimensiones_evaluadas": "Dimensiones evaluadas / propuestas",
+        "ficha.texto.indicadores": "Indicadores o categorías analíticas",
+        "ficha.texto.hallazgos": "Principales hallazgos / tesis central",
+        "ficha.texto.vacio": "Vacío de conocimiento identificado",
+        "ficha.texto.limitaciones": "Limitaciones",
+        "ficha.texto.aporte": "Aporte al proyecto",
+        "ficha.enfoque.rotulo": "Enfoque de género o diferencial",
+        "ficha.enfoque.si": "Sí",
+        "ficha.enfoque.no": "No",
+        "ficha.enfoque.parcial": "Parcial",
+        "ficha.enfoque.sin_clasificar": (
+            "Sin clasificar: el texto no empieza por Sí, No o Parcial, como pide la hoja "
+            "Instrucciones."
+        ),
+        "ficha.enfoque.sin_diligenciar": "Sin diligenciar",
+        "definicion.no_disponible": "Definición no disponible.",
+        # --- Descargas del mapa (plan 002, historia 5; flujos.md F-002-5): rótulos del encabezado
+        # y de la tabla del libro de conteos y de la cabecera de la imagen.
+        "exportacion.rotulo.filtros": "Filtros",
+        "exportacion.rotulo.archivo": "Archivo",
+        "exportacion.rotulo.fecha": "Fecha de lectura",
+        "exportacion.hoja": "Conteos",
+        "exportacion.col.intervencion": "Intervención",
+        "exportacion.col.dimension": "Dimensión",
+        "exportacion.col.estudios": "Estudios",
+        "exportacion.col.numeros": "N.º de los estudios",
+        "exportacion.col.nota": "Nota",
     }
 )
 """Catálogo único: clave del texto → texto. Los planes 001, 002 y 003 lo amplían."""
@@ -1009,7 +1111,7 @@ def etiqueta_cajon(
     Sin estudios: «<fila> por <columna>: ningún estudio registrado» (con filtros activos, «… con los
     filtros activos»). Con un nivel: «Acompañamiento técnico por Humano: 1 estudio, de evaluación
     de impacto». Con varios: «<fila> por <columna>: 3 estudios, 2 de evaluación de impacto y 1 de
-    estudio de caso». `[NEEDS CLARIFICATION: la forma con varios niveles no la fija flujos.md.]`
+    estudio de caso» (F-002-1).
     """
     total = sum(n for _, n in por_nivel)
     if total == 0:
@@ -1045,3 +1147,143 @@ def pendientes_del_mapa(refs: Sequence[RefFila]) -> str:
     if len(refs) == 1:
         return _armar("mapa.pendientes.uno", **datos)
     return _armar("mapa.pendientes.varios", n=len(refs), **datos)
+
+
+# --------------------------------------------------------------------------------------------
+# Filtros y leyenda (plan 002, historia 4, T-002-21)
+# --------------------------------------------------------------------------------------------
+
+
+def titulo_de_filtros(activos: int) -> str:
+    """El título del bloque: «Filtros y leyenda (ningún filtro activo | 1 filtro activo | n filtros
+    activos)» (F-002-4)."""
+    if activos == 0:
+        return CATALOGO["filtros.titulo.ninguno"]
+    if activos == 1:
+        return CATALOGO["filtros.titulo.uno"]
+    return _armar("filtros.titulo.varios", n=activos)
+
+
+def cuenta_en_el_mapa(n: int) -> str:
+    """«1 estudio en el mapa» o «<n> estudios en el mapa» (también «0 estudios en el mapa»): la
+    cuenta de cada entrada de la leyenda (F-002-4)."""
+    if n == 1:
+        return CATALOGO["filtros.cuenta.una"]
+    return _armar("filtros.cuenta.varias", n=n)
+
+
+def _criterio(clave: str, valores: Sequence[str]) -> str:
+    """«tipo de fuente «A» y «B»»; sin ningún valor marcado, «tipo de fuente sin ningún valor
+    marcado»."""
+    texto = _citar(valores) if valores else CATALOGO["filtros.criterio.sin_valores"]
+    return _armar(clave, valores=texto)
+
+
+def resumen_de_filtros(
+    *,
+    tipos_fuente: Sequence[str] | None,
+    metodologias: Sequence[str] | None,
+    niveles: Sequence[str] | None,
+    anios: tuple[int, int] | None,
+    n: int,
+    total: int,
+) -> str:
+    """La frase de resumen de los filtros aplicados (FR-002-13, F-002-4).
+
+    Cada control es `None` si no está activo, o los valores que deja pasar (en el orden de sus
+    opciones) o el rango de años. Con algún control activo: «Mostrando solo tipo de fuente
+    «Territorial»; años de 2012 a 2020: 2 de 3 estudios del mapa.», con `n` estudios del mapa que
+    cumplen el filtro y `total` sin filtrar. Sin ningún control activo no hay «n de N»: «Ningún
+    filtro activo: el mapa muestra todos los estudios.» (US-002-4.13).
+    """
+    criterios: list[str] = []
+    if tipos_fuente is not None:
+        criterios.append(_criterio("filtros.criterio.tipo_fuente", tipos_fuente))
+    if metodologias is not None:
+        criterios.append(_criterio("filtros.criterio.metodologia", metodologias))
+    if niveles is not None:
+        criterios.append(_criterio("filtros.criterio.nivel", niveles))
+    if anios is not None:
+        desde, hasta = anios
+        if desde == hasta:
+            criterios.append(_armar("filtros.criterio.un_anio", anio=desde))
+        else:
+            criterios.append(_armar("filtros.criterio.anios", desde=desde, hasta=hasta))
+    if not criterios:
+        return CATALOGO["filtros.resumen.sin_filtros"]
+    return _armar("filtros.resumen.con_filtros", criterios="; ".join(criterios), n=n, total=total)
+
+
+def numero_o_fila(ref: RefFila) -> str:
+    """El N.º de la matriz de un documento, o «fila <n>» si su celda de N.º está vacía (la
+    trazabilidad de una cifra exportada nunca queda sin nombrar al documento)."""
+    if ref.numero is not None:
+        return ref.numero
+    return _armar("mapa.pendientes.filas_una", filas=ref.fila)
+
+
+def aviso_filtros_sin_estudios() -> str:
+    """El mensaje de mapa vacío por filtros («0 de N»): orienta a quitar el filtro (P-002-22)."""
+    return CATALOGO["filtros.sin_estudios"]
+
+
+# --------------------------------------------------------------------------------------------
+# Detalle de un cajón, ficha de estudio y definiciones (plan 002, historias 2 y 3)
+# --------------------------------------------------------------------------------------------
+
+
+def titulo_de_cajon(fila: str, columna: str) -> str:
+    """«Acompañamiento técnico por Humano»: el título del margen y del cajón."""
+    return _armar("cajon.titulo", fila=fila, columna=columna)
+
+
+def anuncio_de_cajon(fila: str, columna: str) -> str:
+    """«Fichas de Acompañamiento técnico por Humano abiertas en el margen» (F-002-2, paso 2)."""
+    return _armar("cajon.anuncio", fila=fila, columna=columna)
+
+
+def _quienes(refs: Sequence[RefFila]) -> str:
+    """«N.º 7», «N.º 1, 2 y 3» o «fila 12»: un documento sin N.º se nombra por su fila."""
+    numeros = [r.numero for r in refs if r.numero is not None]
+    filas = [str(r.fila) for r in refs if r.numero is None]
+    piezas: list[str] = []
+    if numeros:
+        piezas.append(_armar("cajon.numeros", numeros=_unir(numeros)))
+    if filas:
+        clave = "cajon.filas_una" if len(filas) == 1 else "cajon.filas_varias"
+        piezas.append(_armar(clave, filas=_unir(filas)))
+    return " y ".join(piezas)
+
+
+def resumen_de_cajon(refs: Sequence[RefFila], con_filtros: bool) -> str:
+    """«1 estudio: N.º 7.» o «3 estudios: N.º 1, 2 y 3.» (F-002-2, paso 3).
+
+    Sin estudios, la nota del cajón vacío (`nota_cajon_vacio`): con filtros activos, «Ningún estudio
+    registrado con los filtros activos.» y nunca «brecha» (FR-002-14).
+    """
+    if not refs:
+        return nota_cajon_vacio(con_filtros)
+    if len(refs) == 1:
+        return _armar("cajon.resumen.uno", quienes=_quienes(refs))
+    return _armar("cajon.resumen.varios", n=len(refs), quienes=_quienes(refs))
+
+
+def rotulo_abrir_ficha(ref: RefFila) -> str:
+    """«Abrir la ficha completa del N.º 7» (o, sin N.º, «… de la fila 12»)."""
+    if ref.numero is not None:
+        return _armar("ficha.abrir_completa.numero", numero=ref.numero)
+    return _armar("ficha.abrir_completa.fila", fila=ref.fila)
+
+
+def titulo_de_ficha(ref: RefFila) -> str:
+    """«N.º 7» (o, sin N.º, «Fila 12»): el título de la ficha de un estudio."""
+    if ref.numero is not None:
+        return _armar("ficha.titulo.numero", numero=ref.numero)
+    return _armar("ficha.titulo.fila", fila=ref.fila)
+
+
+def rotulo_volver_al_mapa(fila: str | None = None, columna: str | None = None) -> str:
+    """«Volver al mapa: Acompañamiento técnico por Humano»; sin cajón, «Volver al mapa»."""
+    if fila is None or columna is None:
+        return CATALOGO["ficha.volver"]
+    return _armar("ficha.volver.cajon", fila=fila, columna=columna)

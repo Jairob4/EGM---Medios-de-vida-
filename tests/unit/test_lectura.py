@@ -441,11 +441,21 @@ def test_el_nivel_vacio_y_el_no_aplica_son_sin_nivel() -> None:
     assert _en_fila(corpus, 5).nivel == "Informe de proyecto"
 
 
-def test_un_nivel_que_ya_no_esta_en_la_lista_conserva_su_texto() -> None:
-    """Contrato §4 regla 7: la herramienta no corrige; el nivel queda como está escrito."""
+def test_un_nivel_que_no_esta_en_la_lista_se_lee_como_sin_nivel_y_la_advertencia_lo_conserva() -> (
+    None
+):
+    """T-002-51 · contrato §9, FR-002-12, COR-022: el nivel fuera de la lista es `SIN_NIVEL`.
+
+    La herramienta no corrige la matriz: la advertencia de valor fuera de lista conserva el valor
+    tal como está escrito (contrato §4, regla 7) y su texto no cambia.
+    """
     matriz = _base()
     matriz.fijar_celda(1, NIVEL, "Nivel que no está en la lista")
-    assert _en_fila(_corpus(matriz), 3).nivel == "Nivel que no está en la lista"
+    corpus = _corpus(matriz)
+    assert _en_fila(corpus, 3).nivel == SIN_NIVEL
+    assert [(a.codigo, a.columna, a.valor) for a in corpus.advertencias] == [
+        (VALOR_FUERA_DE_LISTA, NIVEL, "Nivel que no está en la lista")
+    ]
 
 
 # --------------------------------------------------------------------------------------------
@@ -805,12 +815,18 @@ def test_el_valor_de_cada_advertencia_es_la_celda_tal_como_esta() -> None:
 
 
 def test_un_valor_fuera_de_lista_se_conserva_en_el_documento_y_no_se_cuenta() -> None:
-    """Contrato §4 regla 7: el valor queda como estaba; el nivel no es de ninguna categoría."""
-    documento = _en_fila(_fixture("cb10_fuera_de_lista.xlsx"), 7)
+    """Contrato §4 regla 7 y §9 (COR-022): la fuente y la metodología quedan como estaban; el nivel
+    fuera de la lista se lee como `SIN_NIVEL` y la advertencia conserva su valor tal cual."""
+    corpus = _fixture("cb10_fuera_de_lista.xlsx")
+    documento = _en_fila(corpus, 7)
 
     assert documento.tipo_fuente == "Fuente fuera de lista"
     assert documento.metodologia == "Metodología fuera de lista"
-    assert documento.nivel == "Nivel fuera de lista"
+    assert documento.nivel == SIN_NIVEL
+    del_nivel = [a for a in corpus.advertencias if a.columna == NIVEL]
+    assert [(a.codigo, a.ref, a.valor) for a in del_nivel] == [
+        (VALOR_FUERA_DE_LISTA, documento.ref, "Nivel fuera de lista")
+    ]
 
 
 def test_no_aplica_con_otro_texto_es_un_valor_de_la_lista_y_no_advierte() -> None:

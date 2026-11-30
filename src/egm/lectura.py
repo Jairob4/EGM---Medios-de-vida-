@@ -3,8 +3,9 @@
 Camino válido (T-001-24): todas las filas no vacías, sin límite de filas (contrato §4 reglas 4 y
 5); comparación de los valores de lista tras quitar espacios en los extremos (regla 6); dimensiones
 marcadas solo por el 1 numérico (regla 10); $I_r$ en el orden de la lista (§5); nivel de evidencia
-o `SIN_NIVEL`; año entero (regla 12); textos tal cual; `DatosCrudos` (texto «1», espacios,
-$G_r = H_r$); clasificación del enfoque por prefijo (§6) y estado de cada documento (§4).
+o `SIN_NIVEL` (vacío, «No aplica…» o fuera de la lista, contrato §9); año entero (regla 12);
+textos tal cual; `DatosCrudos` (texto «1», espacios, $G_r = H_r$); clasificación del enfoque por
+prefijo (§6) y estado de cada documento (§4).
 
 No corrige ningún valor. Las categorías, las dimensiones y los valores ancla salen del `Esquema`
 que descubrió M04; este módulo solo escribe el prefijo «No aplica» del contrato §4.1 y la tabla
@@ -392,8 +393,11 @@ def _leer_documento(fila: int, valores: Sequence[Valor], contexto: _Contexto) ->
     dimensiones = tuple(n for n, columna in contexto.dimensiones if _marca(valores[columna - 1]))
     como_texto = tuple(n for n, columna in contexto.dimensiones if valores[columna - 1] == "1")
 
+    # Contrato §9 y FR-002-12 (COR-022): el nivel vacío, el que empieza por «No aplica» y el que no
+    # está en la lista de niveles se leen como «Sin nivel». La advertencia de valor fuera de lista
+    # conserva el valor tal cual; la matriz no se corrige.
     nivel = comparables[Rol.NIVEL_EVIDENCIA]
-    if nivel is None or nivel.startswith(_PREFIJO_NO_APLICA):
+    if nivel is None or nivel.startswith(_PREFIJO_NO_APLICA) or nivel not in esquema.niveles:
         nivel = SIN_NIVEL
 
     ref = RefFila(_numero(celda(Rol.IDENTIFICADOR)), fila)

@@ -105,7 +105,10 @@ legend { font-weight: 700; padding: 0; }
 .nivel-3 { background: var(--nivel-3-relleno); border: var(--nivel-3-borde); }
 .nivel-4 { background: var(--nivel-4-relleno); border: var(--nivel-4-borde); }
 .sin-nivel { background: var(--sin-nivel-relleno); border: var(--sin-nivel-borde); }
-.nivel-derivado { background: var(--nivel-derivado-relleno); border: var(--nivel-derivado-borde); }
+.nivel-derivado-1 { background: var(--nivel-derivado-1-relleno); border: var(--nivel-derivado-1-borde); }
+.nivel-derivado-2 { background: var(--nivel-derivado-2-relleno); border: var(--nivel-derivado-2-borde); }
+.nivel-derivado-3 { background: var(--nivel-derivado-3-relleno); border: var(--nivel-derivado-3-borde); }
+.nivel-derivado-4 { background: var(--nivel-derivado-4-relleno); border: var(--nivel-derivado-4-borde); }
 
 /* --- Cajonera (FR-002-01 a FR-002-04; patrón grid de WAI-ARIA) ------------ */
 .cajonera-marco {

@@ -272,6 +272,32 @@ def test_p_002_18_la_pagina_trae_la_cabecera_el_titulo_y_el_colofon_por_defecto(
     assert "3ie" not in cajonera.lower()
 
 
+def test_p_002_18_el_colofon_por_defecto_solo_trae_datos_y_la_referencia_a_3ie() -> None:
+    """P-002-18 · NFR-000-12, NFR-000-16, ADR-005: con la configuración por defecto, ningún otro
+    bloque de M21, ni logo, ni texto de proyecto, grupo, código, semillero, equipo, herramienta o
+    contacto."""
+    config = cargar_configuracion(None).colofon
+    html = _pagina("002_fuentes.xlsx")
+    colofon = web.colofon_html(html)
+    assert colofon is not None
+    texto = web.texto_visible(colofon)
+
+    assert [b.clave for b in _vista("002_fuentes.xlsx").colofon.bloques] == [
+        "datos",
+        "referencia_diseno",
+    ]
+    assert config.bloques  # hay bloques configurables y todos vienen apagados
+    for bloque in config.bloques:
+        assert not bloque.activo, bloque.clave
+        if bloque.texto:
+            assert bloque.texto not in texto, bloque.clave
+        assert bloque.clave not in colofon, bloque.clave
+        if bloque.logo is not None:
+            assert bloque.logo.ruta.name not in colofon, bloque.clave
+            assert bloque.logo.alt not in colofon, bloque.clave
+    assert "<img" not in colofon.lower()
+
+
 # ---- P-002-72: estudios empíricos que aún no entran al mapa --------------------------------------
 
 

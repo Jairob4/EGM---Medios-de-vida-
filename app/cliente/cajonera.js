@@ -19,15 +19,27 @@
  *   Ctrl+Inicio / Ctrl+Fin   al primer cajón de la primera fila y al último de la última fila
  *   Intro / Espacio   los activa el propio botón (evento «click»): eligen el cajón
  *
+ * Los nombres de filas y columnas son botones que abren su definición en el margen (T-002-37). No
+ * están en el orden de Tab (tabindex="-1"): la cajonera conserva un solo punto de entrada (P-002-17).
+ * Se llega a ellos desde un cajón con Ctrl+flecha arriba (el nombre de su columna) y Ctrl+flecha
+ * izquierda (el de su fila). Ya en ellos:
+ *   nombre de columna   flecha izquierda/derecha entre columnas; flecha abajo, al primer cajón de la columna
+ *   nombre de fila      flecha arriba/abajo entre filas; flecha derecha, al primer cajón de la fila
+ *   Esc                 vuelve al cajón que es el punto de entrada
+ *   Intro / Espacio     los activa el propio botón (htmx pide la definición)
+ * Las flechas sin Ctrl siguen recorriendo solo los cajones.
+ *
  * Elegir un cajón (clic, Intro o Espacio) marca aria-selected="true" en su celda (y "false" en las
- * demás) y emite el evento «egm:cajon» en el cajón, con detail { fila, columna }. Las fichas del
- * margen las colocan los planes siguientes escuchando ese evento.
+ * demás) y emite el evento «egm:cajon» en el cajón, con detail { fila, columna }: htmx escucha ese
+ * evento (hx-trigger en _cajonera.html) y pide las fichas del margen. Abrir una definición quita la
+ * marca del cajón: el margen ya no muestra sus fichas.
  */
 (function () {
   'use strict';
 
   const CAJON = '[data-egm-cajon]';
   const CAJONERA = '[data-egm-cajonera]';
+  const ENCABEZADO = '[data-egm-encabezado]';
 
   /** Los cajones de la cajonera, fila por fila (las filas sin cajones, como la de encabezados, no cuentan). */
   function filasDeCajones(cajonera) {
@@ -80,6 +92,74 @@
     }
   }
 
+  /** Los nombres de una cajonera de un mismo eje («fila» o «columna»), en el orden de la matriz. */
+  function encabezados(cajonera, eje) {
+    return Array.from(cajonera.querySelectorAll(ENCABEZADO + '[data-egm-eje="' + eje + '"]'));
+  }
+
+  /** El nombre de la posición `k` del eje, o null. */
+  function encabezadoEn(cajonera, eje, k) {
+    return encabezados(cajonera, eje)[k] || null;
+  }
+
+  /** El cajón de la posición (i, j) de la cajonera, o null. */
+  function cajonEn(cajonera, i, j) {
+    return cajonera.querySelector(
+      CAJON + '[data-egm-fila="' + i + '"][data-egm-columna="' + j + '"]'
+    );
+  }
+
+  /** Con Ctrl+flecha arriba o izquierda en un cajón: el nombre de su columna o de su fila. */
+  function encabezadoDeCajon(cajonera, cajon, evento) {
+    if (!evento.ctrlKey) {
+      return null;
+    }
+    if (evento.key === 'ArrowUp') {
+      return encabezadoEn(cajonera, 'columna', Number(cajon.getAttribute('data-egm-columna')));
+    }
+    if (evento.key === 'ArrowLeft') {
+      return encabezadoEn(cajonera, 'fila', Number(cajon.getAttribute('data-egm-fila')));
+    }
+    return null;
+  }
+
+  /** A dónde lleva la tecla desde un nombre de fila o columna, o null si no es una tecla suya. */
+  function destinoDeEncabezado(cajonera, encabezado, evento) {
+    const eje = encabezado.getAttribute('data-egm-eje');
+    const k = Number(encabezado.getAttribute('data-egm-posicion'));
+    const mismos = encabezados(cajonera, eje);
+    const antes = eje === 'columna' ? 'ArrowLeft' : 'ArrowUp';
+    const despues = eje === 'columna' ? 'ArrowRight' : 'ArrowDown';
+    switch (evento.key) {
+      case antes:
+        return mismos[Math.max(k - 1, 0)];
+      case despues:
+        return mismos[Math.min(k + 1, mismos.length - 1)];
+      case eje === 'columna' ? 'ArrowDown' : 'ArrowRight':
+        return eje === 'columna' ? cajonEn(cajonera, 0, k) : cajonEn(cajonera, k, 0);
+      case 'Escape':
+        return cajonera.querySelector(CAJON + '[tabindex="0"]');
+      default:
+        return null;
+    }
+  }
+
+  document.addEventListener('keydown', function (evento) {
+    const origen = evento.target;
+    if (!(origen instanceof Element) || evento.altKey || evento.metaKey || evento.shiftKey) {
+      return;
+    }
+    const encabezado = origen.closest(ENCABEZADO);
+    const cajoneraDeEncabezado = encabezado ? encabezado.closest(CAJONERA) : null;
+    if (encabezado && cajoneraDeEncabezado) {
+      const siguiente = destinoDeEncabezado(cajoneraDeEncabezado, encabezado, evento);
+      if (siguiente) {
+        evento.preventDefault();
+        siguiente.focus();
+      }
+    }
+  });
+
   document.addEventListener('keydown', function (evento) {
     const origen = evento.target;
     if (!(origen instanceof Element) || evento.altKey || evento.metaKey || evento.shiftKey) {
@@ -88,6 +168,12 @@
     const cajon = origen.closest(CAJON);
     const cajonera = cajon ? cajon.closest(CAJONERA) : null;
     if (!cajon || !cajonera) {
+      return;
+    }
+    const aEncabezado = encabezadoDeCajon(cajonera, cajon, evento);
+    if (aEncabezado) {
+      evento.preventDefault();
+      aEncabezado.focus();
       return;
     }
     const filas = filasDeCajones(cajonera);
@@ -112,6 +198,19 @@
     if (cajon && cajonera) {
       hacerItinerante(cajonera, cajon);
     }
+  });
+
+  // Abrir una definición: el margen deja de mostrar las fichas del cajón, y la marca de selección se quita.
+  document.addEventListener('click', function (evento) {
+    const origen = evento.target;
+    const encabezado = origen instanceof Element ? origen.closest(ENCABEZADO) : null;
+    const cajonera = encabezado ? encabezado.closest(CAJONERA) : null;
+    if (!cajonera) {
+      return;
+    }
+    cajonera.querySelectorAll('[aria-selected="true"]').forEach(function (celda) {
+      celda.setAttribute('aria-selected', 'false');
+    });
   });
 
   // Elegir un cajón: clic, Intro o Espacio (el botón convierte las dos teclas en «click»).

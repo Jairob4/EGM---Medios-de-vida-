@@ -21,16 +21,37 @@
   Foco itinerante: el primer cajón lleva tabindex="0" y los demás "-1"; el guion (app/cliente/cajonera.js) mueve el
   «0» con las flechas. Sin estilos en línea (ADR-003, punto 6).
 
+  Margen (plan 002, historias 2 y 3; T-002-31, T-002-32, T-002-37): el cajón pide GET /cajon/<fila>/<columna> con htmx al
+  evento «egm:cajon» y el nombre de una fila o columna, GET /definicion/<fila|columna>/<posición>; los dos colocan el
+  fragmento en <aside id="margen"> (mapa.html). Las rutas son por posición, nunca por texto de la matriz (NFR-000-17).
+
+  Los nombres de filas y columnas son botones (subrayado punteado). Quedan fuera del orden de Tab (tabindex="-1") para
+  que la cajonera conserve un solo punto de entrada con Tab (P-002-17, SC-002-04): se llega a ellos desde un cajón con
+  Ctrl+flecha arriba (su columna) y Ctrl+flecha izquierda (su fila), y desde ellos se recorren con las flechas (ver
+  cajonera.js). Las flechas sin Ctrl siguen recorriendo solo los cajones.
+
   Ganchos para M19 (cajonera.js):
     table[data-egm-cajonera]   la cajonera; el guion atiende el teclado dentro de ella
+    button[data-egm-encabezado] nombre de fila o columna (data-egm-eje «fila» o «columna», data-egm-posicion)
+    button[data-egm-cajon][data-egm-regreso]   el cajón seleccionado al volver de la ficha completa: recibe el foco
     button[data-egm-cajon]     un cajón; lleva data-egm-fila y data-egm-columna (posiciones desde 0) para la URL por
                                posición. Al elegirlo, el guion marca aria-selected="true" en su celda y avisa con el
                                evento «egm:cajon» (los planes siguientes colocan la ficha en el margen)
 -#}
 <svg class="trama" width="0" height="0" aria-hidden="true" focusable="false">
   <defs>
-    <pattern id="trama-derivada" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-      <line class="trama-linea" x1="0" y1="0" x2="0" y2="5"/>
+    {#- Una trama por variante derivada (K = 4, app.presentacion.VARIANTES_DERIVADAS); giros y tamaño como en el SVG de M20. -#}
+    <pattern id="trama-derivada-1" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <line class="trama-linea" x1="1" y1="0" x2="1" y2="5"/>
+    </pattern>
+    <pattern id="trama-derivada-2" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)">
+      <line class="trama-linea" x1="1" y1="0" x2="1" y2="5"/>
+    </pattern>
+    <pattern id="trama-derivada-3" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(0)">
+      <line class="trama-linea" x1="1" y1="0" x2="1" y2="5"/>
+    </pattern>
+    <pattern id="trama-derivada-4" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(90)">
+      <line class="trama-linea" x1="1" y1="0" x2="1" y2="5"/>
     </pattern>
   </defs>
 </svg>
@@ -39,13 +60,13 @@
 <colgroup><col class="rotulos"><col class="dimension" span="{{ vista.numero_de_dimensiones }}"></colgroup>
 <tr role="row"><td class="esquina" role="columnheader">Intervención / dimensión</td>
 {%- for columna in vista.columnas %}
-<th scope="col" role="columnheader">{{ columna.nombre }}</th>
+<th scope="col" role="columnheader"><button class="encabezado" type="button" tabindex="-1" hx-get="/definicion/columna/{{ columna.posicion }}" hx-target="#margen" hx-swap="innerHTML" data-egm-encabezado data-egm-eje="columna" data-egm-posicion="{{ columna.posicion }}">{{ columna.nombre }}</button></th>
 {%- endfor %}
 </tr>
 {%- for fila in vista.filas %}
-<tr role="row"><th scope="row" role="rowheader">{{ fila.nombre }}</th>
+<tr role="row"><th scope="row" role="rowheader"><button class="encabezado" type="button" tabindex="-1" hx-get="/definicion/fila/{{ fila.posicion }}" hx-target="#margen" hx-swap="innerHTML" data-egm-encabezado data-egm-eje="fila" data-egm-posicion="{{ fila.posicion }}">{{ fila.nombre }}</button></th>
 {%- for celda in fila.celdas %}
-<td role="gridcell" aria-selected="false"><button class="cajon{% if celda.vacia %} cajon--vacio{% endif %}" type="button" tabindex="{% if celda.fila == 0 and celda.columna == 0 %}0{% else %}-1{% endif %}" aria-label="{{ celda.etiqueta }}" data-egm-cajon data-egm-fila="{{ celda.fila }}" data-egm-columna="{{ celda.columna }}">
+<td role="gridcell" aria-selected="{% if celda.seleccionada %}true{% else %}false{% endif %}"><button class="cajon{% if celda.vacia %} cajon--vacio{% endif %}" type="button" tabindex="{% if celda.fila == 0 and celda.columna == 0 %}0{% else %}-1{% endif %}" aria-label="{{ celda.etiqueta }}" hx-get="/cajon/{{ celda.fila }}/{{ celda.columna }}" hx-trigger="egm:cajon" hx-target="#margen" hx-swap="innerHTML"{% if celda.seleccionada %} data-egm-regreso{% endif %} data-egm-cajon data-egm-fila="{{ celda.fila }}" data-egm-columna="{{ celda.columna }}">
 {%- if celda.vacia -%}
 <span class="rotulo-vacio" aria-hidden="true">{{ celda.rotulo }}</span>
 {%- else -%}

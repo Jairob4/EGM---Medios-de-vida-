@@ -7,7 +7,14 @@ dibuja con las plantillas (M18). Ningún cálculo vive aquí.
 Rutas del plan 001: `GET /`, `GET /vista/inicio`, `POST /carga`, `GET /vista/resultado` (desde el
 plan 002, la página del mapa: carga aceptada, recarga y «Volver al mapa» llevan a ella),
 `GET /estaticos/...` y las de la sesión (Fase 8): `POST /sesion/descartar`, `POST /sesion/latido` y
-`POST /sesion/cierre`. Las de los planes 002 y 003 se agregan con `ampliaciones` de `crear_app`,
+`POST /sesion/cierre`. Plan 002, historia 4 (T-002-23): `POST /filtros/actualizar` («Actualizar
+vista») y `POST /filtros/restablecer` («Restablecer»), por envío de formulario y comunes al mapa y
+al tablero. Historias 2 y 3 (T-002-30 y T-002-36), todas `GET`, por posición y con el filtro de la
+sesión: `GET /cajon/<fila>/<columna>` (fragmento del margen con las fichas), `GET
+/estudio/<posición>` (página de la ficha; `?fila=&columna=` es el cajón de origen) y `GET
+/definicion/<fila|columna>/<posición>` (fragmento del margen con la definición); además, `GET
+/vista/resultado?fila=&columna=` dibuja el mapa con ese cajón seleccionado. Las de los planes 002
+y 003 que falten se agregan con `ampliaciones` de `crear_app`,
 que reciben la aplicación y los servicios.
 
 Toda petición con una ficha vigente cuenta como actividad (ADR-003, punto 5) y anula un aviso de
@@ -29,12 +36,13 @@ ningún estilo ni guion en línea (ADR-003, punto 6; NFR-000-15).
 import asyncio
 import contextlib
 import logging
-from collections.abc import AsyncIterator, Callable, Sequence
+from collections.abc import AsyncIterator, Callable, Mapping, Sequence
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from pathlib import Path
-from typing import Any, Final
+from typing import Any, Final, cast
+from urllib.parse import parse_qs
 
 import uvicorn
 from fastapi import FastAPI
@@ -46,11 +54,12 @@ from starlette.responses import HTMLResponse, Response
 from starlette.staticfiles import StaticFiles
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from app import carga, presentacion
+from app import carga, exportacion, presentacion
 from app.carga import Aceptada, EstructuraInesperada, Rechazada
 from app.configuracion import RUTA_DE_CONFIGURACION, Configuracion, cargar_configuracion
 from app.sesiones import CABECERA_SESION, AlmacenSesiones, CausaFin, Sesion
 from egm import textos
+from egm.filtros import SIN_FILTRO, OpcionesFiltro, Seleccion, normalizar, opciones
 
 __all__ = [
     "CABECERA_DESTINO",
@@ -71,6 +80,12 @@ CARPETA_DEL_CLIENTE: Final = _RAIZ / "cliente"
 CABECERA_DESTINO: Final = "X-EGM-Destino"
 """Dónde coloca el guion el fragmento que responde `POST /carga`: `contenido` (reemplaza la vista) o
 `mensajes` (un rechazo que no cambia de vista)."""
+
+LIMITE_DEL_FORMULARIO: Final = 65_536
+"""Bytes máximos del formulario de «Actualizar vista»: son casillas y dos años, nunca un archivo.
+Uno mayor se lee como un formulario sin nada marcado."""
+_MAXIMO_DE_CAMPOS: Final = 2_000
+_MAXIMO_DE_CIFRAS: Final = 9
 
 INTERVALO_DE_PURGA: Final = timedelta(seconds=5)
 """Cada cuánto corre la purga de sesiones vencidas. Una sesión vencida no se sirve de todos modos
@@ -239,19 +254,99 @@ def _responder_inicio(
 
 
 def _responder_mapa(
-    servicios: Servicios, sesion: Sesion, cabeceras: dict[str, str] | None = None
+    servicios: Servicios,
+    sesion: Sesion,
+    cabeceras: dict[str, str] | None = None,
+    seleccion: tuple[int, int] | None = None,
 ) -> HTMLResponse:
     """La página del mapa de la sesión, con el filtro aplicado (FR-002-01, FR-002-15).
 
     `vista` es el `VistaMapa`; `cabecera` y `colofon` repiten los de la vista para la base y el
-    intercambio fuera de banda (`oob.html`), que los leen del contexto.
+    intercambio fuera de banda (`oob.html`), que los leen del contexto. `seleccion` es el cajón
+    (fila, columna) que se abre en el margen al volver de la ficha.
     """
-    vista = presentacion.vista_mapa(sesion, servicios.config.colofon)
+    vista = presentacion.vista_mapa(sesion, servicios.config.colofon, seleccion)
     return renderizar(
         servicios,
         "mapa.html",
         {"vista": vista, "cabecera": vista.cabecera, "colofon": vista.colofon},
         cabeceras=cabeceras,
+    )
+
+
+async def _campos_del_formulario(request: Request) -> Mapping[str, list[str]]:
+    """Los campos del formulario `application/x-www-form-urlencoded` de «Actualizar vista».
+
+    Sin dependencias de lectura de formularios y con tope de tamaño: un cuerpo demasiado grande, o
+    ilegible, es un formulario sin nada marcado. `ClientDisconnect` sube a quien llama.
+    """
+    partes: list[bytes] = []
+    total = 0
+    async for trozo in request.stream():
+        total += len(trozo)
+        if total > LIMITE_DEL_FORMULARIO:
+            return {}
+        partes.append(trozo)
+    try:
+        return parse_qs(
+            b"".join(partes).decode("utf-8"),
+            keep_blank_values=True,
+            max_num_fields=_MAXIMO_DE_CAMPOS,
+        )
+    except (UnicodeDecodeError, ValueError):
+        return {}
+
+
+def _entero(texto: str) -> int | None:
+    """Un entero no negativo escrito con cifras ASCII (sin signo ni espacios), o `None`."""
+    if texto.isascii() and texto.isdigit() and len(texto) <= _MAXIMO_DE_CIFRAS:
+        return int(texto)
+    return None
+
+
+def _posiciones(fila: str | None, columna: str | None) -> tuple[int, int] | None:
+    """La posición (fila, columna) de un cajón, o `None` si falta alguna o no es un número."""
+    i = None if fila is None else _entero(fila)
+    j = None if columna is None else _entero(columna)
+    return None if i is None or j is None else (i, j)
+
+
+def _marcadas(
+    campos: Mapping[str, list[str]], campo: str, ofrecidas: tuple[str, ...]
+) -> frozenset[str]:
+    """Los valores que `campo` marca, por POSICIÓN en `ofrecidas` (nunca por su texto).
+
+    Una posición repetida, fuera de rango o ilegible no marca nada. Un control sin ninguna casilla
+    marcada no manda el campo: lo que no llega, no está marcado.
+    """
+    elegidas: set[str] = set()
+    for texto in campos.get(campo, []):
+        posicion = _entero(texto)
+        if posicion is not None and posicion < len(ofrecidas):
+            elegidas.add(ofrecidas[posicion])
+    return frozenset(elegidas)
+
+
+def _rango_de_anios(
+    campos: Mapping[str, list[str]], limites: tuple[int, int] | None
+) -> tuple[int, int] | None:
+    """El rango de «Desde» y «Hasta»; el extremo que falta o no se lee es el límite de la matriz."""
+    if limites is None:
+        return None
+    desde = _entero(campos.get(presentacion.CAMPO_DESDE, [""])[0].strip())
+    hasta = _entero(campos.get(presentacion.CAMPO_HASTA, [""])[0].strip())
+    if desde is None and hasta is None:
+        return None
+    return (limites[0] if desde is None else desde, limites[1] if hasta is None else hasta)
+
+
+def _seleccion_de(campos: Mapping[str, list[str]], ofrecidas: OpcionesFiltro) -> Seleccion:
+    """Lo que la persona marcó, traducido de posiciones a los valores de cada control."""
+    return Seleccion(
+        tipos_fuente=_marcadas(campos, presentacion.CAMPO_TIPO_FUENTE, ofrecidas.tipos_fuente),
+        metodologias=_marcadas(campos, presentacion.CAMPO_METODOLOGIA, ofrecidas.metodologias),
+        niveles=_marcadas(campos, presentacion.CAMPO_NIVEL, ofrecidas.niveles),
+        anios=_rango_de_anios(campos, ofrecidas.anios),
     )
 
 
@@ -297,7 +392,167 @@ def _registrar_rutas(app: FastAPI, servicios: Servicios) -> None:
         sesion = _sesion_de(request, servicios)
         if sesion is None:  # sin sesión: la vista de carga, sin cifras (E9; E8 si fue inactividad)
             return _responder_inicio(servicios, None, _fin_por_inactividad(request, servicios))
-        return _responder_mapa(servicios, sesion)
+        # `?fila=&columna=`: el cajón de origen al volver de una ficha; si no existe, se ignora.
+        seleccion = _posiciones(
+            request.query_params.get("fila"), request.query_params.get("columna")
+        )
+        return _responder_mapa(servicios, sesion, seleccion=seleccion)
+
+    def _sin_sesion(request: Request) -> Response:
+        """Sin sesión vigente, como el mapa: la vista de carga, sin cifras (E9; E8 si fue
+        inactividad)."""
+        return _responder_inicio(
+            servicios,
+            None,
+            _fin_por_inactividad(request, servicios),
+            cabeceras={CABECERA_DESTINO: "contenido"},
+        )
+
+    def _no_existe() -> Response:
+        """Una posición que no existe: 404 sin cuerpo (nunca repite lo que vino en la URL)."""
+        return Response(status_code=404)
+
+    async def cajon(request: Request, fila: str, columna: str) -> Response:
+        """FR-002-05: el margen con las fichas de un cajón, por posición, con el filtro aplicado.
+
+        Cuenta como actividad de la sesión (ADR-003, punto 5; US-001-5.6). Devuelve el fragmento
+        `margen_cajon.html` (contexto `vista`: `VistaCajon`).
+        """
+        sesion = _sesion_de(request, servicios)
+        if sesion is None:
+            return _sin_sesion(request)
+        posiciones = _posiciones(fila, columna)
+        vista = None if posiciones is None else presentacion.vista_cajon(sesion, *posiciones)
+        if vista is None:
+            return _no_existe()
+        return renderizar(servicios, "margen_cajon.html", {"vista": vista})
+
+    async def ficha(request: Request, posicion: str) -> Response:
+        """FR-002-05 y FR-002-07: la página de la ficha completa de un estudio, por posición.
+
+        `?fila=&columna=` (opcionales) nombran el cajón de origen para «Volver al mapa». Devuelve
+        `estudio.html` (contexto `vista`: `VistaFicha`, más `cabecera` y `colofon`).
+        """
+        sesion = _sesion_de(request, servicios)
+        if sesion is None:
+            return _sin_sesion(request)
+        k = _entero(posicion)
+        origen = _posiciones(request.query_params.get("fila"), request.query_params.get("columna"))
+        vista = (
+            None
+            if k is None
+            else presentacion.vista_ficha(sesion, k, servicios.config.colofon, origen)
+        )
+        if vista is None:
+            return _no_existe()
+        return renderizar(
+            servicios,
+            "estudio.html",
+            {"vista": vista, "cabecera": vista.cabecera, "colofon": vista.colofon},
+        )
+
+    async def definicion(request: Request, eje: str, posicion: str) -> Response:
+        """FR-002-08: la definición del nombre de una fila o columna, por posición.
+
+        Sin archivo de definiciones, o sin ese nombre en él, «Definición no disponible.». Devuelve
+        el fragmento `margen_definicion.html` (contexto `vista`: `VistaDefinicion`).
+        """
+        sesion = _sesion_de(request, servicios)
+        if sesion is None:
+            return _sin_sesion(request)
+        k = _entero(posicion)
+        vista = None
+        if k is not None and eje in (presentacion.EJE_FILA, presentacion.EJE_COLUMNA):
+            vista = presentacion.vista_definicion(
+                sesion, servicios.config.definiciones, cast(presentacion.Eje, eje), k
+            )
+        if vista is None:
+            return _no_existe()
+        return renderizar(servicios, "margen_definicion.html", {"vista": vista})
+
+    def _descarga(
+        request: Request,
+        generar: Callable[[presentacion.VistaMapa], bytes],
+        tipo: str,
+        nombre: str,
+    ) -> Response:
+        """FR-002-16: la exportación del mapa visible como descarga, con el filtro aplicado.
+
+        Se genera en memoria desde el mismo `VistaMapa` de la página del mapa (M20), con lo ÚLTIMO
+        APLICADO en la sesión (E6); nada se escribe en disco. Cuenta como actividad de la sesión
+        (ADR-003, punto 5). Sin sesión vigente, la vista de carga, como el resto de las rutas.
+        """
+        sesion = _sesion_de(request, servicios)
+        if sesion is None:
+            return _sin_sesion(request)
+        vista = presentacion.vista_mapa(sesion, servicios.config.colofon)
+        return Response(
+            generar(vista),
+            media_type=tipo,
+            headers={"Content-Disposition": f'attachment; filename="{nombre}"'},
+        )
+
+    async def descargar_imagen(request: Request) -> Response:
+        """`GET /exportar/mapa.svg`: el SVG del mapa visible (también la fuente del PNG de M19)."""
+        return _descarga(
+            request,
+            exportacion.imagen_mapa,
+            exportacion.TIPO_DE_LA_IMAGEN,
+            exportacion.NOMBRE_DE_LA_IMAGEN,
+        )
+
+    async def descargar_tabla(request: Request) -> Response:
+        """`GET /exportar/conteos.xlsx`: los conteos del mapa visible en un libro nuevo."""
+        return _descarga(
+            request,
+            exportacion.tabla_conteos,
+            exportacion.TIPO_DE_LA_TABLA,
+            exportacion.NOMBRE_DE_LA_TABLA,
+        )
+
+    async def _responder_con_filtro(
+        request: Request, sesion: Sesion, solo_restablecer: bool
+    ) -> Response:
+        """Guarda el filtro (el que sale del formulario, o `SIN_FILTRO`) y devuelve la vista."""
+        ficha = _ficha_de(request)
+        if solo_restablecer:
+            filtro = SIN_FILTRO
+        else:
+            ofrecidas = opciones(sesion.resultado.esquema, sesion.resultado.corpus)
+            campos = await _campos_del_formulario(request)
+            filtro = normalizar(_seleccion_de(campos, ofrecidas), ofrecidas)
+        servicios.almacen.aplicar_filtro(ficha, filtro)
+        vigente = servicios.almacen.obtener(ficha)
+        if vigente is None:  # terminó mientras se leía el formulario
+            return _responder_inicio(servicios, None, cabeceras={CABECERA_DESTINO: "contenido"})
+        return _responder_mapa(servicios, vigente, {CABECERA_DESTINO: "contenido"})
+
+    async def filtrar(request: Request, solo_restablecer: bool) -> Response:
+        """FR-002-15, FR-002-18, FR-002-19: la vista con el filtro guardado en la sesión.
+
+        Una sola respuesta con el mapa, los avisos, el resumen y los filtros, para `#contenido`.
+        Cuenta como actividad de la sesión (ADR-003, punto 5). Sin sesión, la vista de carga.
+        """
+        sesion = _sesion_de(request, servicios)
+        if sesion is None:
+            return _responder_inicio(
+                servicios,
+                None,
+                _fin_por_inactividad(request, servicios),
+                cabeceras={CABECERA_DESTINO: "contenido"},
+            )
+        try:
+            return await _responder_con_filtro(request, sesion, solo_restablecer)
+        except ClientDisconnect:
+            return Response(status_code=400)
+
+    async def actualizar(request: Request) -> Response:
+        """«Actualizar vista»: normaliza la selección (M06), la guarda (M15) y devuelve la vista."""
+        return await filtrar(request, solo_restablecer=False)
+
+    async def restablecer(request: Request) -> Response:
+        """«Restablecer»: guarda `SIN_FILTRO` y devuelve de inmediato la vista sin filtros."""
+        return await filtrar(request, solo_restablecer=True)
 
     async def cargar(request: Request) -> Response:
         servicios.almacen.registrar_actividad(_ficha_de(request))
@@ -334,6 +589,33 @@ def _registrar_rutas(app: FastAPI, servicios: Servicios) -> None:
     app.add_api_route("/", pagina, methods=["GET"], include_in_schema=False)
     app.add_api_route("/vista/inicio", inicio, methods=["GET"], include_in_schema=False)
     app.add_api_route("/vista/resultado", mapa, methods=["GET"], include_in_schema=False)
+    app.add_api_route(
+        presentacion.RUTA_ACTUALIZAR, actualizar, methods=["POST"], include_in_schema=False
+    )
+    app.add_api_route(
+        presentacion.RUTA_RESTABLECER, restablecer, methods=["POST"], include_in_schema=False
+    )
+    app.add_api_route(
+        f"{presentacion.RUTA_CAJON}/{{fila}}/{{columna}}",
+        cajon,
+        methods=["GET"],
+        include_in_schema=False,
+    )
+    app.add_api_route(
+        f"{presentacion.RUTA_FICHA}/{{posicion}}", ficha, methods=["GET"], include_in_schema=False
+    )
+    app.add_api_route(
+        f"{presentacion.RUTA_DEFINICION}/{{eje}}/{{posicion}}",
+        definicion,
+        methods=["GET"],
+        include_in_schema=False,
+    )
+    app.add_api_route(
+        exportacion.RUTA_IMAGEN, descargar_imagen, methods=["GET"], include_in_schema=False
+    )
+    app.add_api_route(
+        exportacion.RUTA_TABLA, descargar_tabla, methods=["GET"], include_in_schema=False
+    )
     app.add_api_route("/carga", cargar, methods=["POST"], include_in_schema=False)
     app.add_api_route("/sesion/descartar", descartar, methods=["POST"], include_in_schema=False)
     app.add_api_route("/sesion/latido", latido, methods=["POST"], include_in_schema=False)

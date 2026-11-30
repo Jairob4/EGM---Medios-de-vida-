@@ -1,0 +1,53 @@
+{#-
+  V5 La ficha completa de un estudio. M18, T-002-31. Cubre: US-002-2.2, US-002-2.4, US-002-4.7, US-001-5.6; FR-002-05 a
+  FR-002-07; SC-002-02; NFR-000-04, NFR-000-05, NFR-000-12, NFR-000-13; flujos.md F-002-2 (pasos 4 y 5); boceto
+  docs/interfaz/bocetos/estudio.html.
+
+  Fragmento de GET /estudio/<posición>?fila=&columna=: htmx lo coloca en <main id="contenido">, igual que mapa.html (el
+  enlace «Abrir la ficha completa» del margen lo pide con la ficha de sesión). Además actualiza la cabecera corrida y el
+  colofón por intercambio fuera de banda (oob.html).
+
+  Campos del contexto:
+    vista : VistaFicha   ver app/presentacion.py. Esta plantilla no cuenta ni escribe textos de datos. Los textos van TAL
+                         CUAL y los escapa Jinja2 (nunca |safe); si un dato o un texto es None, se escribe
+                         `vista.sin_texto`. Los saltos de línea del texto se conservan con CSS (white-space: pre-line).
+    cabecera, colofon   los de la vista, para oob.html
+
+  Orden: «Volver al mapa» (con el cajón de origen, si lo hay), la frase de los filtros aplicados que el mapa conserva,
+  el título (N.º), la ficha con la referencia y su enlace «Abrir la fuente», los datos, los siete textos en el orden de
+  FR-002-07 y el enfoque con su categoría. El «Volver al mapa» aparece arriba para alcanzarlo sin recorrer los textos
+  largos; el foco pasa al título (h1) tras colocar la ficha.
+
+  Ganchos para M19 (egm.js): [data-egm-foco] en el h1.
+-#}
+<title>{{ vista.titulo }}. Evidencias sobre medios de vida</title>
+<p class="volver"><a href="/" hx-get="{{ vista.volver.destino }}" hx-target="#contenido" hx-swap="innerHTML">{{ vista.volver.rotulo }}</a></p>
+<p class="leyenda-cuenta">{{ vista.filtros }}</p>
+<h1 tabindex="-1" data-egm-foco>{{ vista.titulo }}</h1>
+<article class="ficha ficha--abierta ficha--extensa" aria-labelledby="t-datos">
+  <h2 id="t-datos" class="visualmente-oculto">Datos del estudio</h2>
+  <p class="referencia">{{ vista.referencia if vista.referencia else vista.sin_texto }}</p>
+{%- if vista.enlace %}
+  <p><a class="enlace-ficha" href="{{ vista.enlace.destino }}" target="_blank" rel="noopener noreferrer">{{ vista.enlace.rotulo }}</a></p>
+{%- endif %}
+  <dl>
+    <dt>Año</dt><dd>{{ vista.anio if vista.anio else vista.sin_texto }}</dd>
+    <dt>Nivel de evidencia</dt><dd><span class="muestra {{ vista.clase_nivel }}" aria-hidden="true"></span>{{ vista.nivel }}</dd>
+{%- for dato in vista.datos %}
+    <dt>{{ dato.rotulo }}</dt><dd>{{ dato.valor if dato.valor else vista.sin_texto }}</dd>
+{%- endfor %}
+  </dl>
+  <dl class="ficha-textos">
+{%- for texto in vista.textos %}
+    <dt>{{ texto.rotulo }}</dt><dd>{{ texto.texto if texto.texto else vista.sin_texto }}</dd>
+{%- endfor %}
+    <dt>{{ vista.enfoque.rotulo }}</dt><dd><p class="enfoque-categoria">{{ vista.enfoque.categoria }}</p>
+{%- if vista.enfoque.texto %}
+      <p>{{ vista.enfoque.texto }}</p>
+{%- endif %}
+    </dd>
+  </dl>
+</article>
+{% set cabecera = vista.cabecera %}
+{% set colofon = vista.colofon %}
+{% include "oob.html" %}

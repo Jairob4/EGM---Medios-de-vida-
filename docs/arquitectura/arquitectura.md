@@ -449,8 +449,8 @@ Tipos comunes (en `egm.modelo`): `RefFila`, `Conteo`, `EstadoDocumento`, `Enfoqu
 - **`por_nivel`** es $T_4(\ell)$ con $\ell \in \mathcal{L}$ (contrato §5) y no trae la entrada «Sin nivel»; esa entrada sale del desglose por nivel que agrega el plan 002 (T-002-07).
 - **Cubre**: FR-001-07, FR-001-08, FR-001-09, FR-001-11, FR-001-13 (lista de pendientes), FR-001-14 (conteos que se
   comparan), FR-002-01 (orden), FR-002-03 (desglose), FR-002-05 (estudios de la celda), FR-002-13 («n de N»),
-  FR-003-06, FR-003-08, FR-003-21, NFR-000-02, NFR-000-06.
-- **Planes**: 001 (crea: conjuntos, mapa, $S^{IE}$, $u$, $T_4$, semántica de la hoja; `conjuntos`, `mapa` y `evaluacion_impacto` sin el parámetro `filtro`, porque `Filtro` llega con M06 en el plan 002), 002 (agrega `filtro: Filtro = SIN_FILTRO` a `conjuntos`, `mapa` y `evaluacion_impacto` sin romper las llamadas existentes, y el desglose por nivel), 003 (coocurrencias).
+  FR-003-06, FR-003-08, FR-003-14 ($R$ con filtro, COR-021), FR-003-21, NFR-000-02, NFR-000-06.
+- **Planes**: 001 (crea: conjuntos, mapa, $S^{IE}$, $u$, $T_4$, semántica de la hoja; `conjuntos`, `mapa` y `evaluacion_impacto` sin el parámetro `filtro`, porque `Filtro` llega con M06 en el plan 002), 002 (agrega `filtro: Filtro = SIN_FILTRO` a `conjuntos`, `mapa` y `evaluacion_impacto` sin romper las llamadas existentes, y el desglose por nivel), 003 (coocurrencias; `conjuntos` filtra también `r` con `cumple_documento`, COR-021).
 
 #### M08 `egm.verificacion`
 - **Responsabilidad**: verificación cruzada con la hoja EGM según contrato §7 y ADR-002: localizar las tablas comparables
@@ -659,7 +659,7 @@ Tipos comunes (en `egm.modelo`): `RefFila`, `Conteo`, `EstadoDocumento`, `Enfoqu
   un libro `.xlsx` nuevo con los filtros activos, el nombre del archivo y la fecha de lectura en la cabecera.
 - **Interfaz pública**: `imagen_mapa(vista: VistaMapa) -> bytes` (siempre SVG en UTF-8; lo usan la descarga SVG y la conversión a
   PNG de M19), `tabla_conteos(vista: VistaMapa) -> bytes` (`.xlsx`).
-- **Cubre**: FR-002-16 (SVG del mapa y tabla de conteos; el PNG, con M19), NFR-000-09.
+- **Cubre**: FR-002-16 (SVG del mapa y tabla de conteos; el PNG, con M19), NFR-000-09, NFR-000-01 y NFR-000-17 (descargas generadas en memoria, sin escribir en disco ni en la matriz; T-002-39).
 - **Planes**: 002.
 
 #### M21 `app.colofon`
@@ -732,7 +732,7 @@ Tipos comunes (en `egm.modelo`): `RefFila`, `Conteo`, `EstadoDocumento`, `Enfoqu
 | M23 `tests.constructor` | crea | amplía | amplía |
 
 NFR-000 por plan (Q11, «cada NFR-000 va en los planes cuyas historias afecta»): 001 lleva NFR-000-01, 02, 03, 06, 09,
-11, 12, 14, 15, 17, 18, 19 y la base de 04, 05 y 13; 002 lleva 04, 05, 08, 09 (exportaciones), 10, 13 y 16 sobre el mapa; 003 lleva 05, 07, 08
+11, 12, 14, 15, 17, 18, 19 y la base de 04, 05 y 13; 002 lleva 04, 05, 08, 09 (exportaciones), 10, 13 y 16 sobre el mapa, y 17 y 01 en sus vistas y descargas (COR-018); 003 lleva 05, 07, 08
 y 13 sobre el tablero, y repite 02, 03 y 04 en sus vistas. NFR-000-16 la verifica el plan 002 (SC-000-16) sobre el bloque «Referencia de diseño» que M21 crea en el plan 001. Los escenarios de actividad US-001-5.4 a 5.6 dependen del
 mapa (plan 002), como dice el spec 001.
 

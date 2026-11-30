@@ -11,7 +11,7 @@ Hay un plan por spec, escrito con `_plantilla-plan-spec.md` (decisión de Jairo,
 ## Por qué en este orden
 
 - El plan 002 consume la fachada `procesar`, el modelo y la base web del 001.
-- El plan 003 consume además el filtro (M06) y las rutas de filtros del 002, y solo agrega `cumple_documento` y las coocurrencias.
+- El plan 003 consume además el filtro (M06) y las rutas de filtros del 002, y a lo que recibe solo agrega `cumple_documento`, las coocurrencias y el filtro de $R$ en `conjuntos` (T-003-54; COR-021).
 
 ## Camino crítico para el 6-dic-2026
 

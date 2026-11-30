@@ -128,17 +128,17 @@ docs/planes/003-tablero-conclusiones/
 
 ```text
 src/egm/
-├── conclusiones          # M09 (crea): cifras clave y seis conclusiones como datos
-├── porcentajes           # M11 (crea): política inactiva
-├── filtros               # M06 (amplía): cumple_documento
-├── conteo                # M07 (amplía): coocurrencias
-└── textos                # M10 (amplía): plantillas de conclusiones, rótulos de cifras, aclaraciones
+├── conclusiones.py       # M09 (crea): cifras clave y seis conclusiones como datos
+├── porcentajes.py        # M11 (crea): política inactiva
+├── filtros.py            # M06 (amplía): cumple_documento
+├── conteo.py             # M07 (amplía): coocurrencias; conjuntos filtra también R con cumple_documento (T-003-54; COR-021)
+└── textos.py             # M10 (amplía): plantillas de conclusiones, rótulos de cifras, aclaraciones
 
 app/
-├── servidor              # M14 (amplía): rutas del tablero y de la lista de una cifra o conclusión
-├── presentacion          # M17 (amplía): vista_tablero, vista_lista
+├── servidor.py           # M14 (amplía): rutas del tablero y de la lista de una cifra o conclusión
+├── presentacion.py       # M17 (amplía): vista_tablero, vista_lista
 ├── plantillas/           # M18 (amplía): plantilla y fragmentos del tablero (disenador-front)
-└── configuracion         # M22 (amplía): interruptor y n_min de porcentajes
+└── configuracion.py      # M22 (amplía): interruptor y n_min de porcentajes
 
 tests/
 ├── constructor.py       # M23 tests.constructor (amplía): fixtures FX-003-nn
@@ -151,9 +151,7 @@ data/fixtures/
 └── 003-*.xlsx            # generados por M23, nunca a mano
 ```
 
-**Decisión de estructura**: la forma de cada módulo (archivo `.py` o paquete) la fija el plan 001 al conciliar el
-andamiaje de `src/egm/` (arquitectura §6); este plan usa el nombre del módulo y no crea ninguno fuera de la lista
-cerrada de la arquitectura §6. El recálculo independiente que exige SC-003-03 vive dentro del archivo de prueba de
+**Decisión de estructura**: cada módulo del núcleo y de la capa web es **un archivo** `.py`, como fijó el plan 001 al conciliar el andamiaje (plan 001, «Decisión de estructura» y T-001-01; arquitectura §6); `app/plantillas/` es una carpeta de recursos. En las tareas, los nombres de «Archivos» sin extensión (por ejemplo, `src/egm/conclusiones`) designan esos archivos `.py`. Este plan no crea ningún módulo fuera de la lista cerrada de la arquitectura §6. El recálculo independiente que exige SC-003-03 vive dentro del archivo de prueba de
 propiedades, no como módulo.
 
 ### Fixtures
@@ -169,7 +167,7 @@ spec y del contrato, nunca copiados de la salida del código.
 | FX-003-02 | `003-celda-sin-ie.xlsx` | una celda con 3 estudios: 2 estudios de caso y 1 informe de proyecto | US-003-2.2 |
 | FX-003-03 | `003-dimensiones-nunca-juntas.xlsx` | dos dimensiones marcadas en estudios distintos y nunca en el mismo | US-003-2.9 |
 | FX-003-04 | `003-sin-ancla-ie.xlsx` | lista de nivel sin «Evaluación de impacto» | US-003-2.10 |
-| FX-003-05 | `003-verificacion-difiere.xlsx` (o el fixture de «difiere» del plan 001, si ya lo trae) | hoja EGM con valores guardados que difieren en una tabla comparable, con explicación conocida | US-003-4.5 |
+| FX-003-05 | `esc_3_2_difiere_g_igual_h.xlsx` (del plan 001, se reutiliza) | hoja EGM con valores guardados que difieren en una tabla comparable, con explicación conocida | US-003-4.5 |
 | FX-003-06 | `003-territorial-uno-de-cuatro.xlsx` | 4 estudios del mapa, 1 de fuente Territorial | US-003-3.1, 3.2, 3.3, 3.4, US-003-5.x; US-002-4.6 y US-001-4.10 (partes del tablero) |
 | FX-003-07 | `003-sin-nivel-no-empiricos.xlsx` | 2 estudios del mapa (uno «Estudio de caso», otro sin nivel) y 2 documentos no empíricos | US-003-3.5 |
 | FX-003-08 | `003-pendiente-sin-nivel.xlsx` | FX-003-07 más un estudio empírico pendiente sin nivel | NC-INT-2 (FR-003-14) |
@@ -179,7 +177,7 @@ spec y del contrato, nunca copiados de la salida del código.
 | FX-003-12a / 12b | `003-plantillas-a.xlsx`, `003-plantillas-b.xlsx` | dos matrices con datos distintos que producen, para cada conclusión, el mismo caso | SC-003-06 |
 | FX-003-13 | `003-textos-por-celda.xlsx` | una celda con 2 estudios con indicadores, vacío y limitaciones conocidos, uno de ellos con un campo vacío | FR-003-10 |
 | EST-M23 | estrategias de `hypothesis` del plan 001, ampliadas | matrices al azar dentro del contrato | SC-003-01, SC-003-03 |
-| FX-002-12 | `002_no_empiricos.xlsx` (del plan 002, se reutiliza) | 2 estudios del mapa de nivel «Estudio de caso» y 1 documento no empírico | US-002-4.14 (parte del tablero) |
+| FX-002-12 | `002_no_empiricos.xlsx` (FX-12 del plan 002, se reutiliza) | 2 estudios del mapa de nivel «Estudio de caso» y 1 documento no empírico | US-002-4.14 (parte del tablero) |
 
 ---
 
@@ -187,11 +185,9 @@ spec y del contrato, nunca copiados de la salida del código.
 
 **Propósito**: dejar listos los archivos y fixtures que necesita la feature.
 
-- [ ] T-003-01 Crear los archivos vacíos de M09 y M11 y los de prueba listados en «Estructura del proyecto», con la
-  forma de módulo que fije el plan 001. Requisitos: —. Módulos: M09, M11. Archivos: `src/egm/conclusiones`,
-  `src/egm/porcentajes`, `tests/unit/`, `tests/integracion/`, `tests/propiedades/`.
-- [ ] T-003-02 [P] Ampliar el constructor con FX-003-01 a FX-003-13 y regenerarlos en `data/fixtures/`; reutilizar
-  FX-A y, si existe, el fixture de «difiere» del plan 001. Requisitos: SC-003-02, SC-003-03, SC-003-06 (soporte).
+- [x] T-003-01 Crear vacíos `src/egm/conclusiones.py` (M09) y `src/egm/porcentajes.py` (M11), un archivo por módulo como fijó el plan 001. Las carpetas `tests/unit/`, `tests/integracion/`, `tests/propiedades/` y `tests/navegador/` ya existen; cada archivo de prueba lo crea la tarea que escribe sus pruebas. Requisitos: —. Módulos: M09, M11. Archivos: `src/egm/conclusiones.py`, `src/egm/porcentajes.py`.
+- [ ] T-003-02 [P] Ampliar el constructor con FX-003-01 a FX-003-13, salvo FX-003-05, que se reutiliza, y regenerarlos en `data/fixtures/`; reutilizar
+  FX-A, el fixture de «difiere» del plan 001 (`esc_3_2_difiere_g_igual_h.xlsx`) y FX-12 del plan 002. Requisitos: SC-003-02, SC-003-03, SC-003-06 (soporte).
   Módulos: M23. Archivos: `tests/constructor.py`, `data/fixtures/003-*.xlsx`.
 
 **Punto de control**: las interfaces de los planes 001 y 002 listadas en «Dependencias» están disponibles; si falta
@@ -209,16 +205,16 @@ alguna, detenerse y avisar a Jairo.
 |---|---|---|---|---|
 | P-003-01 | unit | SC-000-07 (configuración por defecto) | — | `PoliticaPorcentajes()` tiene `activo = False` y `n_min = 100`; `permitido` es falso con cualquier denominador |
 | P-003-02 | unit | SC-000-07 (umbral) | — | con `activo = True`: un denominador de 99 filas se rechaza y uno de 100 se acepta |
-| P-003-03 | unit | NFR-000-07 | archivo de configuración de prueba | sin clave de porcentajes, `cargar_configuracion` deja apagado y 100; con valores escritos, los toma |
+| P-003-03 | unit | NFR-000-07 | configuración escrita por la propia prueba en su carpeta temporal, como P-002-51; ningún archivo en `data/fixtures/` | sin clave de porcentajes, `cargar_configuracion` deja apagado y 100; con valores escritos, los toma |
 | P-003-04 | unit | NFR-000-02, FR-003-04 | — | `CifrasClave`, `Conclusion` e `ItemConclusion` son inmutables; todo número que exponen es un `Conteo` (o la longitud de una tupla de cruces, ver NC-P003-2); `caso` solo admite los cuatro valores de M09 |
 
-- [ ] T-003-05 Escribir P-003-01 a P-003-04 en `tests/unit/test_porcentajes.py` y `tests/unit/test_conclusiones_tipos.py`;
+- [x] T-003-05 Escribir P-003-01 a P-003-04 en `tests/unit/test_porcentajes.py` y `tests/unit/test_conclusiones_tipos.py`;
   comprobar que fallan.
-- [ ] T-003-06 [P] Implementar `PoliticaPorcentajes` y `permitido` en M11. Requisitos: NFR-000-07, FR-003-17.
+- [x] T-003-06 [P] Implementar `PoliticaPorcentajes` y `permitido` en M11. Requisitos: NFR-000-07, FR-003-17.
   Pruebas: P-003-01, P-003-02. Módulos: M11. Archivos: `src/egm/porcentajes`.
-- [ ] T-003-07 [P] Ampliar `cargar_configuracion` con el interruptor y $n_{min}$, apagado y 100 por defecto (depende de
+- [x] T-003-07 Ampliar `cargar_configuracion` con el interruptor y $n_{min}$, apagado y 100 por defecto (depende de
   T-003-06). Requisitos: NFR-000-07. Pruebas: P-003-03. Módulos: M22. Archivos: `app/configuracion`.
-- [ ] T-003-08 Definir en M09 los tipos públicos `CifrasClave` (cada cifra con $n$ y $N$), `Conclusion` e
+- [x] T-003-08 [P] Definir en M09 los tipos públicos `CifrasClave` (cada cifra con $n$ y $N$), `Conclusion` e
   `ItemConclusion` (cruces, conteos por nivel, por enfoque, pares, composición, textos tal cual), sin lógica de cálculo.
   Requisitos: NFR-000-02, FR-003-04. Pruebas: P-003-04. Módulos: M09 (consume M01). Archivos: `src/egm/conclusiones`.
 
@@ -545,24 +541,26 @@ implementador se detiene y resume.
 
 Se consumen por su interfaz pública de la arquitectura §6; este plan no las replanifica.
 
+Estado al 30-nov-2026: cumplidos. El plan 001 cerró con su definición de terminado cumplida (`docs/informes/conformidad-cor-017-018-2026-11-26.md`) y el plan 002, con la suya (`docs/informes/conformidad-cierre-plan-002-2026-11-30.md`, §8.2). Los nombres de esta lista son los del código a esa fecha (COR-030).
+
 - Plan 001 → M01 `RefFila`, `Conteo`, `EstadoDocumento`, `Enfoque`, `SIN_NIVEL`, `Identificacion`, `ResultadoLectura` ·
-  pendiente.
-- Plan 001 → M04 `Esquema` (intervenciones, dimensiones, niveles, listas, `anclas.v_IE`) · pendiente.
-- Plan 001 → M05 `Corpus`, `Documento` (estado, nivel, enfoque, año, `textos`) · pendiente.
-- Plan 001 → M07 `conjuntos`, `mapa` sin filtro, `evaluacion_impacto` · pendiente.
-- Plan 001 → M08 `Verificacion` y M10 `verificacion(v)`, `fecha(d)`, `ROTULOS` · pendiente.
-- Plan 001 → M13 `procesar`; M14 `crear_app`; M15 `AlmacenSesiones`; M17 cabecera, avisos V2 y colofón; M18 plantilla
-  base; M22 `cargar_configuracion` · pendiente.
-- Plan 001 → M23 `MatrizSintetica`, `.a_bytes()`, estrategias de propiedades, FX-A y, si existe, el fixture de
-  «difiere»; herramientas de navegador automatizado y de revisión de accesibilidad (ADR-003, punto 8) · pendiente.
+  cumplido.
+- Plan 001 → M04 `Esquema` (intervenciones, dimensiones, niveles, listas, `anclas.evaluacion_impacto`, que es $v_{\text{IE}}$ o `None`) · cumplido.
+- Plan 001 → M05 `Corpus`, `Documento` (estado, nivel, enfoque, año, `textos`) · cumplido.
+- Plan 001 → M07 `conjuntos`, `mapa` sin filtro, `evaluacion_impacto` · cumplido.
+- Plan 001 → M08 `Verificacion` y M10 `verificacion(v)`, `fecha(d)`, `CATALOGO` y `fijo(clave)`; `ROTULOS` existe, vacío · cumplido.
+- Plan 001 → M13 `procesar`; M14 `crear_app` (con `ampliaciones`); M15 `AlmacenSesiones`; M17 cabecera, avisos V2 y colofón; M18 plantilla
+  base; M22 `cargar_configuracion` · cumplido.
+- Plan 001 → M23 `MatrizSintetica`, `.a_bytes()`, estrategias de propiedades, FX-A (`instancia_ejemplo.xlsx`) y el fixture de
+  «difiere» (`esc_3_2_difiere_g_igual_h.xlsx`); herramientas de navegador automatizado y de revisión de accesibilidad (ADR-003, punto 8) · cumplido.
 - Plan 002 → M06 `Filtro`, `SIN_FILTRO`, `opciones` (con la entrada «Sin nivel» también por documentos no empíricos,
-  FR-002-12), `normalizar`, `cumple_estudio`, `activos` · pendiente. Este plan agrega solo `cumple_documento`.
-- Plan 002 → M07 `mapa` y `evaluacion_impacto` con filtro, y desglose por nivel de cada celda · pendiente. `conjuntos`
+  FR-002-12), `normalizar`, `cumple_estudio`, `activos` · cumplido. Este plan agrega solo `cumple_documento`.
+- Plan 002 → M07 `mapa` y `evaluacion_impacto` con filtro, y desglose por nivel de cada celda · cumplido. `conjuntos`
   con filtro llega del plan 002 filtrando $E$, $M$ y $P$ con `cumple_estudio` y dejando $R$ sin filtrar; este plan lo
   amplía para que filtre también $R$ con `cumple_documento` (T-003-54; COR-021).
-- Plan 002 → M10 rótulos del mapa («ningún estudio registrado», «… con los filtros activos», «Sin nivel») · pendiente.
-- Plan 002 → M15 `aplicar_filtro`; M14 rutas «Actualizar vista» y «Restablecer»; M17 `vista_mapa` y modelo de filtros
-  (resumen, «n de N»); M18 fragmentos de cajonera y filtros; M19 teclado de la cajonera · pendiente.
+- Plan 002 → M10 rótulos del mapa: `rotulo_cajon_vacio(con_filtros)` («ningún estudio registrado» y «… con los filtros activos»), `nota_cajon_vacio(con_filtros)` y `rotulo_sin_nivel()` («Sin nivel»), con sus claves en `CATALOGO` · cumplido.
+- Plan 002 → M15 `AlmacenSesiones.aplicar_filtro`; M14 rutas «Actualizar vista» (`POST /filtros/actualizar`) y «Restablecer» (`POST /filtros/restablecer`); M17 `vista_mapa` y modelo de filtros
+  (resumen, «n de N»); M18 fragmentos `_cajonera.html` y `_filtros.html` (este, con la leyenda); M19 teclado de la cajonera · cumplido.
 
 ### Dentro de cada historia
 
@@ -575,8 +573,8 @@ Se consumen por su interfaz pública de la arquitectura §6; este plan no las re
 - **Plazo del 6-dic-2026**, con el plan 003 al final de la cadena 001 → 002 → 003 (arquitectura §9) → orden por
   prioridad de este plan; el punto de control de la fase 5 deja cifras clave, conclusiones 1 a 3 y confianza
   terminadas. Cualquier recorte lo decide Jairo.
-- **Interfaces de 001 y 002 sin implementar todavía** → el punto de control de la fase 1 comprueba cada una; una firma
-  distinta de la arquitectura §6 se reporta, no se adapta aquí.
+- **Interfaces de 001 y 002**: implementadas y verificadas (planes cerrados el 26-nov-2026 y el 30-nov-2026; ver «Dependencias con otros módulos o specs»). El punto de control de la fase 1 las vuelve a comprobar por el nombre con que figuran allí; una firma distinta de la arquitectura §6 se reporta, no se adapta aquí.
+- **Despliegue** (ADR-004, nota de revisión; COR-027, COR-028): el tablero se calcula en cada petición sobre la matriz ya cargada en la sesión, sin volver a leer el archivo, y se dibuja en una sola página. No cambia el límite conocido por número de filas de la carga ni pide un tope de filas. `[NEEDS CLARIFICATION: la medición C6 de COR-027 cubrió la lectura, el mapa y las exportaciones, no el tablero; con una matriz de muchas filas no se sabe cuánta memoria ni qué tamaño de página toma, en especial la conclusión 6, que reúne los textos tal cual por celda]`. La versión local (127.0.0.1) no cambia.
 - **Ningún número de la lámina 7** en esperados ni en textos; los esperados de FX-A salen del apéndice A, y los demás, de
   los fixtures descritos.
 - **Tablas no comparables de la hoja EGM**: P-003-34 comprueba que el tablero no menciona ninguna (ADR-002, punto 6).
@@ -607,6 +605,7 @@ Se consumen por su interfaz pública de la arquitectura §6; este plan no las re
 - Si una tarea exige algo fuera del plan, o un módulo fuera de la lista de la arquitectura §6: detenerse y reportarlo.
 - Las plantillas de M10 son internas del código; los textos que el equipo lee siguen las reglas de NFR-000-03.
 - SC-003-05 (T-003-93) y SC-000-03 (T-003-92) se verifican por revisión manual; en la columna «Prueba» de `trazabilidad.md` figuran como «revisión manual (T-…)». Un caso borde del spec se cita por su texto entre comillas.
+- Las tareas del tablero que reutilizan el mapa (T-003-57, T-003-61, T-003-62) usan sin cambios `_filtros.html` (con la leyenda), `_cajonera.html` y las clases de nivel que entrega `vista_mapa`, incluidas las muestras derivadas por posición de los niveles nuevos (COR-025, T-002-52). El tablero no incluye la sección «Descargar» (`_descargas.html`), porque la exportación es solo del mapa (FR-002-16); por eso el estado de fallo de la descarga de COR-026 (T-002-53) no se aplica al tablero.
 
 ## Requisito → tarea (resumen)
 

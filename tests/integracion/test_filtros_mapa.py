@@ -583,8 +583,9 @@ def test_p_002_73_con_todo_marcado_el_n_6_sigue_y_no_hay_filtro() -> None:
 
 
 def test_los_valores_se_envian_por_posicion_y_el_texto_de_la_matriz_no_selecciona_nada() -> None:
-    """T-002-23, regla de M14: la URL y el formulario llevan posiciones; un texto de la matriz en
-    lugar de una posición no se lee como selección (el control queda sin nada marcado)."""
+    """T-002-23, NFR-000-17, FR-002-09 (regla de M14, como P-002-47): la URL y el formulario llevan
+    posiciones; un texto de la matriz en lugar de una posición no se lee como selección (el
+    control queda sin nada marcado)."""
     app, cliente, ficha = _abrir(FX06)
     formulario = {
         "fuente": ["Territorial"],
@@ -604,7 +605,8 @@ def test_los_valores_se_envian_por_posicion_y_el_texto_de_la_matriz_no_seleccion
 
 
 def test_una_posicion_fuera_de_rango_o_repetida_no_rompe_nada() -> None:
-    """T-002-23: posiciones inexistentes, negativas, repetidas o ilegibles se ignoran."""
+    """T-002-23, FR-002-09, FR-002-11 (sin escenario P propio): posiciones inexistentes, negativas,
+    repetidas o ilegibles se ignoran."""
     app, cliente, ficha = _abrir(FX06)
     formulario = {
         "fuente": ["2", "2", "9", "-1", "x", ""],
@@ -647,7 +649,8 @@ def test_las_rutas_son_solo_post_y_no_llevan_texto_de_la_matriz() -> None:
 
 
 def test_sin_sesion_las_rutas_llevan_a_la_carga_y_no_muestran_cifras() -> None:
-    """T-002-23, E8/E9: sin ficha o con una ficha que no abre nada, la vista de carga sin cifras."""
+    """T-002-23, E8 de flujos.md (US-001-5.1, FR-001-28; sin escenario P propio): sin ficha o con
+    una ficha que no abre nada, la vista de carga sin cifras."""
     cliente = web.cliente_de(_app_con_volcado())
 
     for respuesta in (

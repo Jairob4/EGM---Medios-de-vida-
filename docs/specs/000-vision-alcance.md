@@ -119,9 +119,9 @@ por eso todos los specs están en v0.
 
 - Ninguno. Los límites de tamaño y de contenido descomprimido (NFR-000-19) y el tiempo de inactividad (NFR-000-17) los decidió Jairo el 21-nov-2026.
 
-## Decisiones futuras
+## Despliegue
 
-- **Despliegue.** Si la herramienta se despliega, y dónde, lo decide el equipo después de la demostración. Los destinatarios que el doc. técnico §10 deja por definir se resuelven con esa decisión. `[Fuente: decisión de Jairo, 2-nov-2026]`
+- **Despliegue.** Decidido por Jairo el 30-nov-2026: la herramienta se publica en un alojamiento externo gratuito, con la dirección del proveedor, para el equipo de investigación y quienes este indique; con eso quedan resueltos los destinatarios que el doc. técnico §10 dejaba por definir. La versión local de la restricción 5 se mantiene (ADR-004). `[Fuente: decisión de Jairo, 30-nov-2026]`
 
 ## Temas por definir con el equipo
 

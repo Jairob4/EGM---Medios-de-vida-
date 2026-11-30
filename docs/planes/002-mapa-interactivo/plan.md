@@ -550,10 +550,11 @@ aplicados, el archivo y la fecha de lectura.
 - [x] T-002-49 [DF] Revisar todos los textos fijos y del catálogo que muestra el mapa: de usted, sin jerga ni fórmulas,
   sin preguntas, sin «no investigado», sin «brecha» con filtros activos, sin porcentajes, ninguna tabla no comparable
   nombrada. Requisitos: NFR-000-03 (apoyo), NFR-000-08, FR-002-14. Módulos: M10, M18.
-- [ ] T-002-50 [IMP] Solicitar la verificación al subagente `verificador`. No marcar el plan como terminado con
+- [x] T-002-50 [IMP] Solicitar la verificación al subagente `verificador`. No marcar el plan como terminado con
   hallazgos abiertos.
-- [ ] T-002-52 [IMP][DF] Muestras derivadas por posición para los niveles nuevos (COR-025): clase por posición en M17, tokens y CSS en M18, tramas en la cajonera y en el SVG de M20. Requisitos: FR-002-03, NFR-000-06, NFR-000-10, SC-000-10. Pruebas: P-002-13, P-002-63. Módulos: M17, M18, M20. Archivos: `app/presentacion.py`, `app/estaticos/`, `docs/interfaz/tokens.css`, `app/plantillas/_cajonera.html`, `app/exportacion.py`.
+- [x] T-002-52 [IMP][DF] Muestras derivadas por posición para los niveles nuevos (COR-025): clase por posición en M17, tokens y CSS en M18, tramas en la cajonera y en el SVG de M20. Requisitos: FR-002-03, NFR-000-06, NFR-000-10, SC-000-10. Pruebas: P-002-13, P-002-63. Módulos: M17, M18, M20. Archivos: `app/presentacion.py`, `app/estaticos/`, `docs/interfaz/tokens.css`, `app/plantillas/_cajonera.html`, `app/exportacion.py`.
 - [x] T-002-53 [IMP][DF] Estado de fallo de la descarga (COR-026): texto en la plantilla de «Descargar» y su uso en M19. Requisitos: FR-002-16, NFR-000-04. Pruebas: P-002-74. Módulos: M18, M19. Archivos: `app/plantillas/_descargas.html`, `app/cliente/egm.js`, `tests/navegador/test_exportacion.py`.
+- [x] T-002-54 [IMP] Host y puerto por variables de entorno para el alojamiento (COR-027, C1 y C2): M14 toma el host de `EGM_HOST` (por defecto `127.0.0.1`) y el puerto de `PORT` (entero de 1 a 65535; si no lo es, el arranque falla con un mensaje claro) o, sin esa variable, el de la configuración; mantiene el registro de accesos apagado, un solo proceso y sin recarga. Sin variables, la versión local no cambia (ADR-004, punto 2). Se numera aquí sin renumerar las tareas existentes; el código lo auditó el `verificador` (`docs/informes/conformidad-plan-correccion-002-2026-11-30.md`, §3). Requisitos: NFR-000-15, NFR-000-17 (apoyo: registro de accesos apagado también con las variables). Pruebas: P-001-84 (casos con `EGM_HOST` y `PORT`, y con `PORT` inválido). Módulos: M14. Archivos: `app/servidor.py`, `tests/integracion/test_carga_web.py`.
 
 ---
 
@@ -641,19 +642,19 @@ Con el **plan 003** (depende de este):
 
 ## Definición de terminado
 
-- [ ] Todas las pruebas del plan en verde; cobertura ≥ 90 % en `src/egm/` (`calidad-python`).
-- [ ] `ruff` y `mypy --strict` sin errores.
-- [ ] Cada requisito del apartado «Requisitos que cubre este plan» tiene tarea y prueba en `trazabilidad.md`.
-- [ ] Cada número del mapa, del cajón y de las exportaciones es la longitud de su lista de N.º de la matriz.
-- [ ] Ningún archivo de `data/raw/` ni `docs/fuentes/` modificado; la huella de la matriz vigente no cambia en P-002-04
+- [x] Todas las pruebas del plan en verde; cobertura ≥ 90 % en `src/egm/` (`calidad-python`).
+- [x] `ruff` y `mypy --strict` sin errores.
+- [x] Cada requisito del apartado «Requisitos que cubre este plan» tiene tarea y prueba en `trazabilidad.md`.
+- [x] Cada número del mapa, del cajón y de las exportaciones es la longitud de su lista de N.º de la matriz.
+- [x] Ningún archivo de `data/raw/` ni `docs/fuentes/` modificado; la huella de la matriz vigente no cambia en P-002-04
   y P-002-39.
-- [ ] Informe del `verificador` sin huecos ni excesos abiertos.
-- [ ] Ninguna cifra de la lámina 7 en fixtures, esperados ni textos; ninguna mención de tablas no comparables en la
+- [x] Informe del `verificador` sin huecos ni excesos abiertos.
+- [x] Ninguna cifra de la lámina 7 en fixtures, esperados ni textos; ninguna mención de tablas no comparables en la
   interfaz.
-- [ ] Conteos y nunca porcentajes en el mapa y en las exportaciones.
-- [ ] Ningún atributo `style` en el HTML; ningún número fijo de columnas en la hoja de estilo.
-- [ ] Con la configuración por defecto, el colofón de la página del mapa muestra solo «Datos» y la referencia a 3ie.
-- [ ] Jairo aprueba cada vista del mapa (SC-000-13) y queda registrada la revisión con teclado y lector de pantalla.
+- [x] Conteos y nunca porcentajes en el mapa y en las exportaciones.
+- [x] Ningún atributo `style` en el HTML; ningún número fijo de columnas en la hoja de estilo.
+- [x] Con la configuración por defecto, el colofón de la página del mapa muestra solo «Datos» y la referencia a 3ie.
+- [x] Jairo aprueba cada vista del mapa (SC-000-13) y queda registrada la revisión con teclado y lector de pantalla. Excepción aceptada por Jairo el 30-nov-2026: la revisión con lector de pantalla (P-002-65) no se ejecuta en esta entrega (`docs/interfaz/revision-manual-mapa.md`); constan la aprobación de las 24 capturas (P-002-66) y las pruebas de teclado P-002-17 y P-002-68.
 
 ## Notas
 

@@ -6,8 +6,8 @@
 21-nov-2026), `docs/fuentes/`, skills `contrato-matriz` y `sistema-diseno-egm`, decisiones de Jairo del 21-nov-2026
 (`.claude/skills/analisis-impacto/references/invariantes.md`, secciones «Decisiones del 21-nov-2026»).
 **Decisiones**: ADR-001 a ADR-005 en `docs/arquitectura/adr/`. Todas en estado «aceptado» desde el 21-nov-2026
-[Fuente: decisión de Jairo, 21-nov-2026]. Solo queda abierta, a propósito, NC-ADR004-1 (despliegue posterior a la
-demostración), como decisión futura del equipo.
+[Fuente: decisión de Jairo, 21-nov-2026]. NC-ADR004-1 (despliegue posterior a la
+demostración) lo decidió Jairo el 30-nov-2026 (ADR-004, nota de revisión; COR-027).
 
 Este documento es interno (para Jairo y los subagentes). No es texto de interfaz.
 
@@ -50,7 +50,7 @@ flowchart LR
 - La matriz llega **solo** por carga desde el navegador (FR-001-20). La herramienta no lee `data/raw/`: esa carpeta es
   del proyecto (pruebas y control de huella, apéndice A del contrato).
 - La versión de esta entrega es **local**: la herramienta y el navegador corren en el mismo equipo (restricción 5 de
-  `000`, SC-000-15). El despliegue posterior lo decide el equipo (ADR-004).
+  `000`, SC-000-15). La misma herramienta se publica, sin cambios de arquitectura, en un alojamiento externo de una sola instancia (ADR-004, nota de revisión del 30-nov-2026).
 - Fuera del sistema: vista de red y módulo no supervisado (puntos de extensión, §7).
 
 ---
@@ -790,18 +790,19 @@ Ningún flujo, boceto ni texto de interfaz menciona la tabla 3 de la hoja EGM.
 | Registros de accesos con rutas o cabeceras | Podrían contener datos de la matriz o el nombre del archivo | M14: registro de accesos apagado; URL por posición; nombre en cabecera no registrada |
 | Recarga de la página o pestaña duplicada | Fin de sesión no deseado o sesión compartida entre dos pestañas | ADR-003, punto 9: 10 s de gracia; la pestaña duplicada se acepta como limitación conocida |
 | Libro con contenido descomprimido desmesurado | Memoria agotada | ADR-004, punto 5: rechazo por encima de 256 MiB declarados (NFR-000-19, COR-011) |
+| Libro válido con decenas de miles de filas, en el alojamiento gratuito | Memoria de la instancia agotada: terminan todas las sesiones abiertas y hay que volver a cargar la matriz | Límite conocido, sin tope de filas (FR-001-06); ADR-004, nota de revisión del 30-nov-2026 (COR-027, COR-028) [Fuente: decisión de Jairo, 30-nov-2026] |
 | Una parte del libro se descomprime a más de lo que declara el índice del paquete | La comprobación de M02 sobre lo declarado no basta para esa parte | Preparación del plan 001 (M02, M03): Resuelto en T-001-09 (2026-11-24; plan 001, R-1; P-001-02): la biblioteca no lee de más; el libro no se abre (`BadZipFile` o `ParseError`) y se trata como dañado (`Rechazo("tipo")`). |
 | Plazo del 6-dic-2026 | Tres specs en quince días | ADR-003: stack sin compilación de front-end; planes en orden 001 → 002 → 003 |
 
 ## 10. `[NEEDS CLARIFICATION]` de la fase
 
-Ninguno queda pendiente de la Fase 2. NC-ADR004-1 sigue abierto a propósito como **decisión futura** del equipo. NC-ARQ-1 (§9) se resolvió en la preparación del plan 001 (T-001-09).
+Ninguno queda pendiente de la Fase 2. NC-ADR004-1 se decidió el 30-nov-2026 (COR-027). NC-ARQ-1 (§9) se resolvió en la preparación del plan 001 (T-001-09).
 
 | ID | Tema | ADR | Estado |
 |---|---|---|---|
 | NC-ADR003-1 | Formatos de exportación de imagen y de tabla | ADR-003, punto 7 | Decidido: mapa en PNG más SVG adicional; tabla `.xlsx` con filtros activos, nombre del archivo y fecha de lectura (FR-002-16) [Fuente: decisión de Jairo, 21-nov-2026] |
 | NC-ADR003-2 | Recarga de la página: ¿termina la sesión? | ADR-003, punto 9 | Decidido: no la termina; 10 s de gracia; cerrar la pestaña sí la termina [Fuente: decisión de Jairo, 21-nov-2026] |
-| NC-ADR004-1 | Despliegue posterior a la demostración | ADR-004 | **Decisión futura** del equipo, después de la demostración; no es pendiente de la Fase 2 [Fuente: decisión de Jairo, 21-nov-2026] |
+| NC-ADR004-1 | Despliegue posterior a la demostración | ADR-004 | Decidido: alojamiento externo gratuito de una sola instancia, sin cambios de arquitectura (ADR-004, nota de revisión; COR-027) [Fuente: decisión de Jairo, 30-nov-2026] |
 | NC-ADR004-2 | Formato y ubicación del archivo de definiciones | ADR-004, punto 4 | Decidido: texto UTF-8 junto a la instalación, leído al arrancar; un encabezado por nombre exacto y la definición debajo [Fuente: decisión de Jairo, 21-nov-2026] |
 | NC-ADR004-3 | Límite de tamaño descomprimido del libro | ADR-004, punto 5 | Decidido: más de 256 MiB declarados ⇒ archivo que no se puede abrir; aplicado en NFR-000-19 por COR-011 [Fuente: decisión de Jairo, 21-nov-2026] |
 | NC-ADR005-1 | Qué bloques del colofón vienen apagados | ADR-005, punto 2 | Decidido: apagados grupo, código Minciencias, contacto, los dos logos y la línea «Herramienta»; «Datos» y referencia 3ie siempre visibles [Fuente: decisión de Jairo, 21-nov-2026]. Ampliado por NC-INT-1: también apagados proyecto, semillero y equipo [Fuente: decisión de Jairo, 21-nov-2026] |

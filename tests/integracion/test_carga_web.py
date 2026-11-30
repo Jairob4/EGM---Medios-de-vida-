@@ -784,6 +784,8 @@ def test_p_001_84_el_arranque_apaga_el_registro_de_accesos_y_escucha_solo_en_loc
     """
     import uvicorn
 
+    monkeypatch.delenv("EGM_HOST", raising=False)
+    monkeypatch.delenv("PORT", raising=False)
     registro: dict[str, Any] = {}
 
     def falso_run(app: Any = None, **kwargs: Any) -> None:
@@ -807,6 +809,69 @@ def test_p_001_84_el_arranque_apaga_el_registro_de_accesos_y_escucha_solo_en_loc
     assert opciones.get("access_log", True) is False
     assert opciones.get("workers", 1) == 1
     assert not opciones.get("reload", False)
+
+
+def _arrancar_con_espia(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
+    """Ejecuta `main()` con `uvicorn.run` sustituido y devuelve las opciones recibidas."""
+    import uvicorn
+
+    from app import servidor
+
+    registro: dict[str, Any] = {}
+
+    def falso_run(app: Any = None, **kwargs: Any) -> None:
+        registro.update(kwargs)
+
+    monkeypatch.setattr(uvicorn, "run", falso_run)
+    servidor.main()
+    return registro
+
+
+def test_p_001_84_el_arranque_toma_host_y_puerto_del_entorno(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """P-001-84 · NFR-000-15, NFR-000-17: con `EGM_HOST` y `PORT` se usan; sigue sin accesos."""
+    monkeypatch.setenv("EGM_HOST", "0.0.0.0")
+    monkeypatch.setenv("PORT", "10000")
+
+    opciones = _arrancar_con_espia(monkeypatch)
+
+    assert opciones["host"] == "0.0.0.0"
+    assert opciones["port"] == 10000
+    assert opciones["access_log"] is False
+    assert opciones["server_header"] is False
+    assert opciones.get("workers", 1) == 1
+    assert not opciones.get("reload", False)
+
+
+def test_p_001_84_solo_el_puerto_del_entorno_deja_el_host_local(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """P-001-84 · NFR-000-15: con solo `PORT`, el host sigue siendo 127.0.0.1."""
+    monkeypatch.delenv("EGM_HOST", raising=False)
+    monkeypatch.setenv("PORT", "65535")
+
+    opciones = _arrancar_con_espia(monkeypatch)
+
+    assert opciones["host"] == "127.0.0.1"
+    assert opciones["port"] == 65535
+
+
+@pytest.mark.parametrize("valor", ["abc", "0", "65536", "-1", "80.5", "", " "])
+def test_p_001_84_un_puerto_invalido_impide_el_arranque_con_mensaje_claro(
+    monkeypatch: pytest.MonkeyPatch, valor: str
+) -> None:
+    """P-001-84 · NFR-000-15: `PORT` no entero o fuera de 1 a 65535: falla con mensaje claro."""
+    monkeypatch.delenv("EGM_HOST", raising=False)
+    monkeypatch.setenv("PORT", valor)
+
+    with pytest.raises(SystemExit) as salida:
+        _arrancar_con_espia(monkeypatch)
+
+    mensaje = str(salida.value)
+    assert "PORT" in mensaje
+    assert "1 y 65535" in mensaje
+    assert "Traceback" not in mensaje
 
 
 def test_p_001_84_las_cabeceras_de_seguridad_no_permiten_recursos_externos() -> None:

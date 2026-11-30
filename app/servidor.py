@@ -1,7 +1,8 @@
 """M14 `app.servidor`: la aplicación ASGI (arquitectura §6.2, M14; ADR-003).
 
-FastAPI sobre Starlette, servida por Uvicorn en un solo proceso y solo en `127.0.0.1`. Este módulo
-solo orquesta: llama a `app.carga` (M16), a `app.sesiones` (M15) y a `app.presentacion` (M17) y
+FastAPI sobre Starlette, servida por Uvicorn en un solo proceso, por defecto solo en `127.0.0.1`
+(el host y el puerto se pueden fijar con `EGM_HOST` y `PORT`). Este módulo solo orquesta: llama a
+`app.carga` (M16), a `app.sesiones` (M15) y a `app.presentacion` (M17) y
 dibuja con las plantillas (M18). Ningún cálculo vive aquí.
 
 Rutas del plan 001: `GET /`, `GET /vista/inicio`, `POST /carga`, `GET /vista/resultado` (desde el
@@ -36,6 +37,7 @@ ningún estilo ni guion en línea (ADR-003, punto 6; NFR-000-15).
 import asyncio
 import contextlib
 import logging
+import os
 from collections.abc import AsyncIterator, Callable, Mapping, Sequence
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
@@ -92,7 +94,9 @@ INTERVALO_DE_PURGA: Final = timedelta(seconds=5)
 (M15 la termina al mirarla); la purga solo suelta la memoria."""
 
 HOST: Final = "127.0.0.1"
-"""Solo el equipo local (NFR-000-15)."""
+"""Host por defecto: solo el equipo local (NFR-000-15). `EGM_HOST` lo reemplaza."""
+VARIABLE_DE_HOST: Final = "EGM_HOST"
+VARIABLE_DE_PUERTO: Final = "PORT"
 
 POLITICA_DE_CONTENIDO: Final = (
     "default-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'self'; "
@@ -686,13 +690,31 @@ def crear_app(
     return app
 
 
+def _puerto_del_entorno(por_defecto: int) -> int:
+    """El puerto de `PORT` si existe (entero de 1 a 65535); si no, el de la configuración."""
+    crudo = os.environ.get(VARIABLE_DE_PUERTO)
+    if crudo is None:
+        return por_defecto
+    texto = crudo.strip()
+    if texto.isascii() and texto.isdigit() and 1 <= int(texto) <= 65_535:
+        return int(texto)
+    raise SystemExit(
+        f"No se pudo iniciar la herramienta: la variable {VARIABLE_DE_PUERTO} debe ser un número "
+        "entero entre 1 y 65535."
+    )
+
+
 def main() -> None:
-    """`python -m app.servidor`: Uvicorn, un proceso, solo en 127.0.0.1, sin registro de accesos."""
+    """`python -m app.servidor`: Uvicorn, un proceso y sin registro de accesos.
+
+    Por defecto escucha solo en 127.0.0.1 y en el puerto de la configuración; `EGM_HOST` y `PORT`
+    los reemplazan.
+    """
     config = cargar_configuracion(RUTA_DE_CONFIGURACION)
     uvicorn.run(
         crear_app(config),
-        host=HOST,
-        port=config.puerto,
+        host=os.environ.get(VARIABLE_DE_HOST) or HOST,
+        port=_puerto_del_entorno(config.puerto),
         access_log=False,
         server_header=False,
     )

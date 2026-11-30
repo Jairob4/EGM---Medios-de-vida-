@@ -107,7 +107,8 @@ def test_el_texto_antes_del_primer_encabezado_se_ignora() -> None:
 
 
 def test_el_texto_va_hasta_el_siguiente_encabezado_sin_los_saltos_de_los_extremos() -> None:
-    """NC-P002-3: se quitan las líneas en blanco de los extremos; el interior queda igual."""
+    """US-002-3.1, FR-002-08 (P-002-49), NC-P002-3: se quitan las líneas en blanco de los
+    extremos; el interior queda igual."""
     definiciones = cargar(
         "\n\n# Intervención A\n\n\nLínea uno.\n  con sangría y  espacios dobles\n\n\n"
         "# Dimensión 1\nOtra.\n\n"
@@ -127,7 +128,8 @@ def test_un_encabezado_sin_texto_no_define_nada() -> None:
 
 
 def test_una_linea_con_almohadilla_sin_espacio_no_es_un_encabezado() -> None:
-    """NC-P002-3: el encabezado empieza por «# » (almohadilla y espacio)."""
+    """US-002-3.1, FR-002-08 (P-002-49), NC-P002-3: el encabezado empieza por «# » (almohadilla
+    y espacio)."""
     definiciones = cargar("# Intervención A\n#no es encabezado\n## tampoco\nTexto.\n")
 
     assert definiciones.de(A) == "#no es encabezado\n## tampoco\nTexto."

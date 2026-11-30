@@ -48,6 +48,6 @@ bocetos → Fase 3 → revisa planes → Fase 4, un plan a la vez.
 ## Pendientes suyos que el kit deja marcados
 
 - Colofón: si su nombre aparece y con qué rol (`pie-de-pagina.md`), y el permiso de uso de los logos institucionales. El código Minciencias, el correo de contacto, los logos y la omisión de la categoría y de la línea de investigación ya están decididos (NFR-000-11).
-- Stack web (lo propone el ADR-003). Despliegue (ADR-004), que el equipo decide después de la demostración.
+- Stack web (lo propone el ADR-003). Despliegue (ADR-004): lo decidió Jairo el 30-nov-2026 (COR-027).
 
 Ya decididos: umbral de porcentajes ($n_{min} = 100$, `contrato-datos.md` §8); métrica de avance por fila (no se incluye); tabla 3 de la hoja EGM (regla 9 de `CLAUDE.md`); versión de Python (la elige Claude Code para el entorno del proyecto).

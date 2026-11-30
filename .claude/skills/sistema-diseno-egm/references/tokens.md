@@ -24,8 +24,7 @@ ajustarlos sin cambiar el concepto.
 | Informe descriptivo/opinión | sin relleno | punteado `--tinta-media` |
 | Brecha (cajón vacío) | `--cajon` | contorno discontinuo `--rayado` + texto «ningún estudio registrado» |
 
-Los niveles se leen de la matriz; si aparece un nivel nuevo, el sistema debe asignarle un estilo
-derivado y mostrar una advertencia de diseño, no fallar.
+Los niveles se leen de la matriz; si aparece un nivel nuevo, el sistema le asigna, por su posición en la lista, una de las muestras derivadas (tramas) de `docs/interfaz/tokens.css`, distinguibles en escala de grises; si hay más niveles nuevos que muestras, se repiten en el mismo orden (`docs/interfaz/flujos.md` §7.3; COR-025). No falla y no muestra ninguna advertencia por ello: el contrato no trata un nivel agregado como advertencia (`contrato-datos.md` §9).
 
 ## Modo oscuro
 

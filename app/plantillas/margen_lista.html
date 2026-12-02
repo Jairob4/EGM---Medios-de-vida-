@@ -1,0 +1,40 @@
+{#-
+  V9 El margen con la lista de N.º de una cifra. M18, T-003-16. Cubre: US-003-1.2, US-003-1.5; FR-003-01, FR-003-21;
+  SC-000-02; NFR-000-02, NFR-000-04, NFR-000-13; boceto docs/interfaz/bocetos/tablero.html (columna del margen).
+
+  Fragmento de GET /lista/cifra/<posición> (T-003-15, `vista_lista`): htmx lo coloca dentro de <aside id="margen">; también
+  lo incluye tablero.html cuando el tablero se pide con una lista abierta. Ninguna URL lleva texto de la matriz.
+
+  Campos del contexto:
+    vista : VistaLista
+      vista.titulo     str   el rótulo con su número, ya escrito («7 estudios empíricos registrados»)
+      vista.igualdad   str   la frase de igualdad, ya escrita por textos.py (COR-031). Según la cifra es «La lista tiene 7 N.º,
+                             igual que la cifra.» o, en las cifras de celdas, una variante que empieza «La cifra cuenta celdas,
+                             no estudios: un mismo estudio puede ocupar varias celdas. …» (con una, varias o ninguna celda)
+      vista.elementos  tuple[VistaElementoLista, ...]  en el orden del archivo; cada uno:
+          elemento.numero      str          «N.º 7»
+          elemento.referencia  str | None   la referencia tal cual (la escapa Jinja2; nunca |safe); None si la fila no la trae
+      vista.vacia      str | None   solo con la lista sin elementos: «Ningún estudio en esta cifra.» (en la cifra de documentos,
+                                    «Ningún documento en esta cifra.»); con valor no se dibuja la lista (la frase de igualdad
+                                    sigue, con 0)
+
+  También lo usa GET /lista/conclusion/<k> (k de 0 a 5; COR-032, T-003-27) con el mismo contexto: `titulo` («1 estudio revisado»),
+  `igualdad` con la frase aclaratoria de las conclusiones 1, 2 y 6 («El número cuenta cruces, no estudios: …»), `elementos` y `vacia`
+  («Ningún estudio registrado en esta conclusión.», nunca «no investigado»).
+
+  Ganchos para M19 (egm.js): [data-egm-foco-margen] recibe el foco al colocarse el fragmento y data-egm-texto-anuncio se
+  anuncia («Lista de N.º abierta en el margen»); en pantallas angostas el margen queda bajo las cifras y el foco lo trae.
+-#}
+<h2 id="margen-titulo" tabindex="-1" data-egm-foco-margen data-egm-texto-anuncio="Lista de N.º abierta en el margen.">{{ vista.titulo }}</h2>
+<div class="ficha ficha--abierta" id="lista-cifra">
+{%- if vista.elementos %}
+  <ol class="lista-numeros">
+{%- for elemento in vista.elementos %}
+    <li>{{ elemento.numero }}.{% if elemento.referencia %} <span class="referencia-lista">{{ elemento.referencia }}</span>{% endif %}</li>
+{%- endfor %}
+  </ol>
+{%- else %}
+  <p>{{ vista.vacia }}</p>
+{%- endif %}
+</div>
+<p class="leyenda-cuenta">{{ vista.igualdad }}</p>

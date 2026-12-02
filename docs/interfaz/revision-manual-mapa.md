@@ -11,7 +11,7 @@ guion es lo que queda para una persona.
 
 1. Arrancar la herramienta como siempre y cargar, según el paso, una de estas matrices sintéticas de `data/fixtures/`:
    FX-02 `002_niveles_celda.xlsx` (un cajón con 3 estudios de dos niveles) o FX-06 `002_fuentes.xlsx` (tres tipos de
-   fuente, para los filtros). Para la definición, arrancar con un archivo de definiciones (FX-17
+   fuente, para los filtros). Para la definición de una columna, arrancar con un archivo de definiciones (FX-17
    `002_definiciones.txt`, clave `definiciones` en `egm.toml`) y cargar FX-14 `002_referencias.xlsx`.
 2. NVDA activo, con la voz en español. Navegador de uso habitual del equipo.
 3. Anotar en la tabla de resultados (al final) el navegador y la versión de NVDA.
@@ -26,7 +26,7 @@ Para cada paso se anota lo que NVDA dijo, tal cual, y si coincide con lo esperad
 | 2 | Pulsar Tab hasta entrar a la cajonera. | Un solo Tab entra; NVDA dice «tabla» o «cuadrícula» y el nombre del primer cajón, por ejemplo «Intervención A por Dimensión 1: 3 estudios, 2 de evaluación de impacto y 1 de estudio de caso». |
 | 3 | Recorrer con las flechas varios cajones, vacíos y con estudios. | Cada cajón dice su nombre completo; un cajón vacío dice «ningún estudio registrado» y nunca «no investigado». |
 | 4 | Pulsar Intro en el cajón con estudios. | El foco pasa al título del margen y NVDA lo lee junto con «Fichas de … abiertas en el margen». Después, con Tab, «Abrir la ficha completa del N.º …». |
-| 5 | Con Ctrl+flecha izquierda desde un cajón, llegar al nombre de la fila y pulsar Intro (con el archivo de definiciones). | El foco pasa al título del margen y NVDA lee el nombre y la definición. Con una fila sin definición: «Definición no disponible.» |
+| 5 | Con Ctrl+flecha arriba desde un cajón, llegar al nombre de la columna y pulsar Intro (con el archivo de definiciones). | El foco pasa al título del margen y NVDA lee el nombre y la definición. Con una columna sin definición: «Definición no disponible.» |
 | 6 | Cargar FX-06. En «Filtros y leyenda» desmarcar «Académica» con Espacio y pulsar «Actualizar vista». | NVDA dice «Vista actualizada.» y lee la frase de resumen («Mostrando solo tipo de fuente …: 2 de 3 estudios del mapa.»). |
 | 7 | Pulsar «Restablecer». | Igual: «Vista actualizada.» y la frase «Ningún filtro activo: el mapa muestra todos los estudios.». |
 | 8 | En «Descargar», pulsar un botón con Intro. | «Preparando la descarga.» mientras se prepara; al terminar, el foco vuelve al botón. |
@@ -51,7 +51,7 @@ Salen 24 imágenes con el nombre `<vista>-<ancho>-<tema>.png`.
 | `mapa` | FX-02 | Mapa sin selección |
 | `cajon_abierto` | FX-02 | Cajón de 3 estudios abierto en el margen |
 | `ficha` | FX-14 | Ficha completa del N.º 2 |
-| `definicion` | FX-14 con FX-17 | Definición de la primera fila en el margen |
+| `definicion` | FX-14 con FX-17 | Definición de la primera columna en el margen |
 | `mapa_vacio` | FX-05 | Mapa sin ningún estudio (estado E5) |
 | `mapa_con_filtros` | FX-06 | Con «Académica» desmarcada y la vista actualizada |
 

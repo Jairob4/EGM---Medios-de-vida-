@@ -1,0 +1,31 @@
+# Vulnerabilidad
+Exposición de las víctimas a choques (violencia, desplazamiento, desastres), tendencias y estacionalidad, y su capacidad para afrontarlos sin pérdidas dañinas.
+Fuente: DFID (1999); Chambers (1995); Natarajan et al. (2022).
+
+# Humano
+Habilidades, conocimientos, capacidad de trabajo y salud (física y mental) de las personas.
+Fuente: DFID (1999); Scoones (1998).
+
+# Social
+Recursos sociales de los que se valen las personas: redes, relaciones, confianza, organizaciones, pertenencia.
+Fuente: DFID (1999); Scoones (1998).
+
+# Natural
+Reservas de recursos naturales (tierra, agua, suelo, biodiversidad) y los servicios que dan.
+Fuente: DFID (1999); Scoones (1998).
+
+# Físico
+Infraestructura básica y bienes de producción que sostienen los medios de vida.
+Fuente: DFID (1999).
+
+# Financiero
+Recursos financieros que las personas usan para lograr sus objetivos de vida: ingresos, ahorro, crédito, capital.
+Fuente: DFID (1999); Scoones (1998).
+
+# Estructuras y procesos
+Organizaciones públicas y privadas (estructuras) y políticas, normas, instituciones y relaciones de poder (procesos) que median el acceso a los activos.
+Fuente: DFID (1999); Scoones (1998); Natarajan et al. (2022).
+
+# Sostenibilidad
+Que los medios de vida resistan y se recuperen de choques, mantengan activos y capacidades, y no dependan de apoyo externo ni dañen la base de recursos ni a otros.
+Fuente: Chambers y Conway (1992); DFID (1999).

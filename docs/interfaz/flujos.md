@@ -57,7 +57,7 @@ Se definen una vez y cada flujo indica cuáles le aplican.
 | E2 / E3 / E10 con matriz previa | Igual, con una sesión abierta | Se agrega: «La matriz que tenía cargada sigue disponible con sus resultados: Matriz: <nombre>, leída el <fecha>, <n> documentos. Volver al mapa» | US-001-4.11, US-001-4.13, FR-001-29 |
 | **E4 Estructura inesperada** (error de contrato) | Falta la hoja, un encabezado de rol, un delimitador del bloque de dimensiones, el valor ancla de estudio empírico, o la lista de intervenciones o de nivel | «No se pudo leer la matriz. Se esperaba <lo esperado>, y no se encontró / se encontraron: <lo encontrado>. No se muestra ninguna cifra. Revise que el archivo sea la matriz bibliográfica del proyecto y vuelva a cargarlo.» Nunca el nombre del archivo ni filas de datos | US-001-4.12, US-001-2.4, 2.5, 2.7, 2.9, 2.11, FR-001-02, FR-001-03, FR-001-23, FR-001-29 |
 | E4 con matriz previa | Carga nueva con estructura inesperada | Título «No se pudo leer la matriz y la sesión terminó»; se agrega: «La herramienta borró todo: la matriz que tenía cargada y sus resultados ya no están disponibles. Para volver a verlos, cárguela otra vez.» | US-001-4.7, FR-001-29, NFR-000-17 |
-| **E5 Sin estudios** | Matriz aceptada sin ningún estudio en el mapa | Mapa con todas las filas y columnas y el rótulo «ningún estudio registrado» en cada cajón; encima: «Todavía no hay estudios codificados en el mapa. Las filas y columnas son las de la matriz; cuando haya estudios empíricos con intervención y dimensiones marcadas, aparecerán aquí.» Tablero: cifras en 0 y cada conclusión dice que no hay casos y cuántos estudios se revisaron | casos borde de 002 y 003, FR-003-11 |
+| **E5 Sin estudios** | Matriz aceptada sin ningún estudio en el mapa | Mapa con todas las filas y columnas y el rótulo «ningún estudio registrado» en cada cajón; encima: «Todavía no hay estudios registrados en el mapa. Las filas y columnas son las de la matriz; cuando haya estudios empíricos con intervención y dimensiones marcadas, aparecerán aquí.» Tablero: cifras en 0 y cada conclusión dice que no hay casos y cuántos estudios se revisaron | casos borde de 002 y 003, FR-003-11 |
 | E5 con filtros | Los filtros aplicados dejan 0 estudios | «Mostrando … : 0 de <N> estudios del mapa.»; cada cajón: «ningún estudio registrado con los filtros activos»; al margen: «Ningún estudio cumple estos filtros. Quite el filtro de <nombre> para ver más.» Conclusiones: «Ningún estudio cumple estos filtros.» | US-002-4.2, US-003-3.2, 3.3, FR-002-14, FR-003-15, FR-003-16 |
 | **E6 Filtros sin aplicar** | La persona movió controles y no pulsó «Actualizar vista» | Mapa, tablero, cifras, notas y resumen siguen mostrando lo último aplicado. Texto fijo junto a los botones: «Los cambios en los filtros se aplican al pulsar «Actualizar vista». «Restablecer» quita todos los filtros de inmediato, en el mapa y en el tablero.» Al cambiar de vista, los controles se dibujan con lo último aplicado | US-002-4.10, US-003-5.4, FR-002-19 |
 | **E7 Aviso de inactividad** | 43 minutos sin interacción | Aviso anunciado sobre la vista en curso: «Su sesión se cerrará en 2 minutos por falta de actividad. Al cerrarse, la matriz deja de estar disponible.» Botón «Seguir con la sesión» (cualquier interacción también cuenta) | NFR-000-04 (WCAG 2.2.1), NFR-000-17 |
@@ -163,7 +163,7 @@ rechazo y de estructura usan `role="alert"`; los de estado, `role="status"`. El 
   columnas, 6 cajones con 1 estudio de evaluación de impacto ({Transferencia de activos, Acompañamiento técnico} ×
   {Vulnerabilidad, Humano, Financiero}) y 42 con el rótulo.
 - **Teclado** (patrón `grid` de WAI-ARIA): un solo Tab entra a la cajonera; flechas para moverse; Inicio y Fin en la
-  fila; Ctrl+Inicio y Ctrl+Fin en la tabla; Intro o Espacio abren el cajón o la definición. Cada cajón tiene su
+  fila; Ctrl+Inicio y Ctrl+Fin en la tabla; Intro o Espacio abren el cajón o la definición de una columna. Cada cajón tiene su
   etiqueta: «Acompañamiento técnico por Humano: 1 estudio, de evaluación de impacto»; «Transferencia de activos por
   Social: ningún estudio registrado». Con varios niveles: «Intervención A por Dimensión 1: 3 estudios, 2 de evaluación
   de impacto y 1 de estudio de caso». (Los nombres y cifras del ejemplo son solo ilustrativos del formato.)
@@ -191,10 +191,11 @@ rechazo y de estructura usan `role="alert"`; los de estado, `role="status"`. El 
 ### F-002-3 Consultar definiciones (US-002-3)
 
 - **Vista**: V6, dentro del margen.
-- **Acciones**: los nombres de filas y columnas son botones (subrayado punteado). Al activarlos, el margen muestra
-  «<Nombre>. <texto del equipo, sin alteraciones>» o «Definición no disponible.» El mapa sigue funcionando.
-- **Estados**: sin archivo de definiciones (caso actual): «Definición no disponible.» para todas.
-- **Cubre**: US-002-3.1 a 3.3; FR-002-08.
+- **Acciones**: los nombres de las columnas son botones (subrayado punteado); los de las filas son texto, sin definición.
+  Al activar el de una columna, el margen muestra «<Nombre>. <texto del equipo, sin alteraciones>» o «Definición no
+  disponible.» El mapa sigue funcionando.
+- **Estados**: sin archivo de definiciones, o sin definición para una dimensión: «Definición no disponible.»
+- **Cubre**: US-002-3.1 a 3.4; FR-002-08.
 
 ### F-002-4 Filtrar el mapa (US-002-4)
 
@@ -251,7 +252,7 @@ rechazo y de estructura usan `role="alert"`; los de estado, `role="status"`. El 
   celdas sale de las categorías del archivo.
 - **Acciones**: cada cifra es un botón; al activarlo, el margen (V9) muestra su lista de N.º con su referencia
   («7 estudios empíricos registrados»: N.º 7, 10, 11, 13, 15, 16 y 24), y la frase «La lista tiene 7 N.º, igual que la
-  cifra.» En móvil, la lista se despliega bajo la cifra.
+  cifra.» En las dos cifras de celdas, la lista trae los N.º de los estudios que ocupan esas celdas o, en las celdas sin ningún estudio registrado, los de los estudios revisados, y la frase aclara que la cifra cuenta celdas, no estudios, y que un mismo estudio puede ocupar varias (v4, celdas con estudios: «La cifra cuenta celdas, no estudios: un mismo estudio puede ocupar varias celdas. Todas estas celdas las ocupa 1 estudio, el de la lista.»). En móvil, la lista se despliega bajo la cifra.
 - **Cubre**: US-003-1.1 a 1.5; FR-003-01, FR-003-02, FR-003-03, FR-003-21; NFR-000-02; SC-003-02, SC-000-02.
 
 ### F-003-2 Leer las conclusiones (US-003-2)
@@ -262,20 +263,25 @@ rechazo y de estructura usan `role="alert"`; los de estado, `role="status"`. El 
      provisionales: puede que nadie haya estudiado esos cruces o que el estudio aún no se haya encontrado.» Desplegable
      «Ver los 42 cruces». Nota: «Se revisó 1 estudio del mapa: N.º 7.»
   2. Sin casos (v4): «Ningún cruce está en esa situación: todos los cruces con estudios tienen al menos una evaluación
-     de impacto. Se revisó 1 estudio del mapa.» Con casos: «<cruce>: 3 estudios, ninguno es evaluación de impacto; 2
-     son estudios de caso y 1 es informe de proyecto.» No disponible: «No disponible: la lista de niveles de evidencia
-     de esta matriz no incluye «Evaluación de impacto».»
+     de impacto registrada. Se revisó 1 estudio del mapa.» Con casos: «<n> cruces con estudios no tienen ninguna
+     evaluación de impacto registrada.» y, por cada cruce, «<cruce>: 3 estudios (N.º 1, 2 y 3), ninguno es evaluación de impacto; 2 de
+     estudio de caso (N.º 1 y 2) y 1 de informe de proyecto (N.º 3).» No disponible: «No disponible con esta matriz: esta conclusión
+     necesita el nivel «Evaluación de impacto».»
   3. Tabla por intervención, sobre los estudios del mapa: estudios, lo incorporan, de forma parcial, no lo incorporan, sin clasificar y sin diligenciar (con sus N.º); la suma de las cinco da los estudios.
      v4: Transferencia de activos y Acompañamiento técnico, 1 estudio: 0, 0, 0, 1 (N.º 7), 0; las demás, «ningún estudio
      registrado». Aclaración sobre «Sin clasificar».
-  4. «1 estudio analiza Acompañamiento técnico junto con Transferencia de activos.» «Vulnerabilidad, Humano y
-     Financiero se miden juntas en 1 estudio.» Dimensiones que nunca se miden juntas, «solo sobre los estudios
-     registrados en la matriz».
-  5. «La matriz tiene 27 documentos. Ninguno es de fuente territorial y 20 no tienen el tipo de fuente diligenciado.
-     Los años van de 1992 a 2026; el más reciente es de 2026.» Tablas de composición con «Sin diligenciar» visible y
-     «año no reconocido» aparte.
+  4. «1 estudio (N.º 7) analiza Acompañamiento técnico junto con Transferencia de activos.» «Vulnerabilidad, Humano y
+     Financiero se miden juntas en 1 estudio (N.º 7).» «Social, Natural, Físico, Estructuras y procesos y Sostenibilidad no se miden en
+     ningún estudio registrado del mapa, ni solas ni junto con otras. Esto se refiere solo a los estudios registrados en
+     la matriz.» Cuando hay dimensiones que nunca se miden juntas (no ocurre en la v4): «Ningún estudio registrado mide
+     juntas estas dimensiones: <A> con <B>; <C> con <D>.»; con filtros activos: «Con los filtros activos, ningún estudio
+     registrado mide juntas estas dimensiones: <pares>. Esto se refiere solo a los estudios registrados que cumplen los
+     filtros.»
+  5. «La matriz tiene 27 documentos. 20 no tienen el tipo de fuente diligenciado (N.º 8, 9, … y 27).
+     Los años van de 1992 a 2026; el más reciente es de 2026.» Tablas de composición, con el conteo de cada fila seguido de sus N.º en la misma celda («20 (N.º …)»; una fila en 0 sigue «0»), con «Sin diligenciar» visible y
+     «Sin dato» aparte (año no reconocido o tipo de documento no válido); el 0 de «Territorial» se ve en la tabla de tipo de fuente.
   6. Por celda, desplegables con los textos tal cual de indicadores, vacío y limitaciones de cada estudio.
-- **Acciones**: «Ver …» o la nota al margen abre la lista de N.º; su longitud coincide con el conteo (US-003-2.8).
+- **Acciones**: «Ver …» o la nota al margen abre la lista de N.º; su longitud coincide con el número de estudios o documentos que la sostienen (US-003-2.8). En las conclusiones 1 y 2, el número de cruces, y en la 6, el de celdas, cuentan cruces o celdas, no estudios: la lista trae los estudios revisados (conclusión 1) o los que ocupan esos cruces o celdas (2 y 6), y una frase lo aclara (v4, conclusión 1: «El número cuenta cruces, no estudios: un mismo estudio puede ocupar varios cruces. Se revisó 1 estudio del mapa, el de la lista, y no ocupa ninguno de estos cruces.»).
 - **Cubre**: US-003-2.1 a 2.10; FR-003-04 a FR-003-12, FR-003-22; SC-003-01, SC-003-05, SC-003-06.
 
 ### F-003-3 Filtrar el tablero (US-003-3)
@@ -291,9 +297,8 @@ rechazo y de estructura usan `role="alert"`; los de estado, `role="status"`. El 
 ### F-003-4 Confiar en lo que se lee (US-003-4)
 
 - **Vista**: V8, aclaraciones bajo las cifras clave y V2.
-- **Textos**: «Las 6 celdas con estudios provienen de 1 solo estudio, el N.º 7: un estudio puede ocupar varias
-  celdas, y por eso los estudios no se suman por celdas.» «El mapa indica dónde hay evidencia y dónde falta. No dice qué
-  ayuda funciona.» Resultado de la verificación como en F-001-3. Ningún porcentaje en ninguna vista.
+- **Textos**: «Las 6 celdas con estudios provienen de 1 estudio (N.º 7). Un mismo estudio puede ocupar varias
+  celdas.» «El mapa indica dónde hay evidencia y dónde falta; no indica qué ayuda funciona.» Resultado de la verificación como en F-001-3. Ningún porcentaje en ninguna vista.
 - **Cubre**: US-003-4.1 a 4.5; FR-003-17 a FR-003-20; NFR-000-07; SC-000-07, SC-003-04.
 
 ### F-003-5 Recorrer el mapa y el tablero (US-003-5)
@@ -302,7 +307,7 @@ rechazo y de estructura usan `role="alert"`; los de estado, `role="status"`. El 
 - **Acciones**: los filtros aplicados viajan con la sesión: al pasar de una vista a otra, el mismo filtro sigue
   activo y los controles muestran lo último aplicado (las selecciones sin aplicar se pierden, E6). El tablero contiene
   cifras clave, mapa y conclusiones juntos; su cajonera se comporta como la del mapa. «Actualizar vista» y
-  «Restablecer» son los mismos botones en ambas vistas.
+  «Restablecer» son los mismos botones en ambas vistas; cada uno devuelve la vista desde la que se pulsó (el mapa o el tablero), con el mismo estado aplicado.
 - **Cubre**: US-003-5.1 a 5.5; FR-002-15, FR-002-19, FR-003-03, FR-003-13.
 
 ---

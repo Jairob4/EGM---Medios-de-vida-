@@ -255,11 +255,11 @@ def test_evaluacion_de_impacto_aplica_el_filtro_a_las_celdas_de_impacto() -> Non
     assert all(c.valor == 0 for c in con.values())
 
 
-def test_conjuntos_aplica_el_filtro_a_los_estudios_y_no_a_todos_los_documentos() -> None:
-    """FR-002-13 · FX-12: con filtro de fuente, e, m y p se acotan; r sigue siendo todos."""
+def test_conjuntos_aplica_el_filtro_a_los_estudios_y_tambien_a_los_documentos() -> None:
+    """FR-002-13, FR-003-14 · FX-12: con filtro de fuente, e, m, p y r se acotan (COR-021)."""
     r = _leer("002_fuentes.xlsx")
     k = conjuntos(r.corpus, Filtro(tipos_fuente=frozenset({"Territorial"})))
-    assert _numeros(k.r) == [1, 2, 3]
+    assert _numeros(k.r) == [2, 3]  # el N.º 1 es Académica
     assert _numeros(k.e) == [2, 3]
     assert _numeros(k.m) == [2, 3]
     assert _numeros(k.p) == []

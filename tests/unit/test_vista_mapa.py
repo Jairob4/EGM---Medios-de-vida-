@@ -459,7 +459,7 @@ def test_p_002_11_el_mapa_sin_estudios_trae_todas_las_filas_y_columnas_y_el_avis
     assert all(c.vacia for f in vista.filas for c in f.celdas)
     assert vista.aviso_sin_estudios == textos.aviso_mapa_sin_estudios()
     assert vista.aviso_sin_estudios is not None
-    assert vista.aviso_sin_estudios.startswith("Todavía no hay estudios codificados en el mapa.")
+    assert vista.aviso_sin_estudios.startswith("Todavía no hay estudios registrados en el mapa.")
 
 
 def test_p_002_11_con_estudios_no_hay_aviso_de_mapa_sin_estudios() -> None:

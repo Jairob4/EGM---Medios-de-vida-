@@ -156,8 +156,8 @@ def _vista_ficha(abrir: Callable[..., Vista], esquema: str) -> Page:
 
 def _vista_definicion(abrir: Callable[..., Vista], esquema: str) -> Page:
     pagina = abrir(FX14, esquema=esquema, definiciones=True).pagina
-    pagina.locator('[data-egm-encabezado][data-egm-eje="fila"]').first.click()
-    expect(pagina.get_by_text("Definición sintética de la intervención A")).to_be_visible()
+    pagina.locator('[data-egm-encabezado][data-egm-eje="columna"]').first.click()
+    expect(pagina.get_by_text("Definición sintética de la dimensión 1")).to_be_visible()
     return pagina
 
 
@@ -649,9 +649,9 @@ def test_p_002_67_todo_lo_que_recibe_foco_con_tab_lo_muestra_y_no_queda_tapado(
 def test_p_002_67_el_foco_de_los_nombres_y_de_los_cajones_a_360_px_no_queda_tapado(
     abrir: Callable[..., Vista], esquema: str
 ) -> None:
-    """P-002-67 · NFR-000-04: FX-03 a 360 px; con flechas y Ctrl+flechas el foco llega a cada nombre
-    de fila y de columna y a cajones lejanos, con contorno visible y sin quedar bajo la columna
-    fija de intervenciones."""
+    """P-002-67 · NFR-000-04: FX-03 a 360 px; con flechas y Ctrl+flecha arriba el foco llega al
+    nombre de una columna y a cajones lejanos, con contorno visible y sin quedar bajo la columna
+    fija de intervenciones. Los nombres de las filas no reciben foco (COR-034)."""
     pagina = abrir(FX03, ancho=ANCHO_MINIMO, esquema=esquema).pagina
     vistos: list[str] = []
     _cajon(pagina, 0, 0).focus()
@@ -663,9 +663,9 @@ def test_p_002_67_el_foco_de_los_nombres_y_de_los_cajones_a_360_px_no_queda_tapa
         _comprobar_foco(pagina, vistos)
     pagina.keyboard.press("Control+ArrowUp")
     _comprobar_foco(pagina, vistos)
-    pagina.keyboard.press("Control+ArrowLeft")
-    _comprobar_foco(pagina, vistos)
-    assert len(vistos) == 16
+    # Esperado a mano: 8 flechas a la derecha + 6 hacia abajo + 1 Ctrl+flecha arriba = 15 focos;
+    # antes eran 16, con el paso al nombre de la fila (COR-034).
+    assert len(vistos) == 15
 
 
 # ---- P-002-68: todo el mapa solo con el teclado ------------------------------------------------
@@ -803,16 +803,19 @@ def test_p_002_68_abrir_un_cajon_abrir_y_cerrar_una_ficha_con_el_teclado(
 
 
 def test_p_002_68_abrir_una_definicion_con_el_teclado(abrir: Callable[..., Vista]) -> None:
-    """P-002-68 · SC-002-04, FR-002-08: FX-14 con FX-17, desde un cajón, Ctrl+flecha izquierda llega
-    al nombre de su fila e Intro abre su definición en el margen, con el foco en el título."""
+    """P-002-68 · SC-002-04, FR-002-08: FX-14 con FX-17, desde un cajón, Ctrl+flecha arriba llega al
+    nombre de su columna e Intro abre su definición en el margen, con el foco en el título. El
+    nombre de la fila no es un control: ni se llega a él ni se muestra su texto (US-002-3.4)."""
     pagina = abrir(FX14, definiciones=True).pagina
 
     _llegar(pagina, _cajon(pagina, 0, 0))
-    pagina.keyboard.press("Control+ArrowLeft")
-    expect(pagina.locator('[data-egm-encabezado][data-egm-eje="fila"]').first).to_be_focused()
+    pagina.keyboard.press("Control+ArrowUp")
+    expect(pagina.locator('[data-egm-encabezado][data-egm-eje="columna"]').first).to_be_focused()
     pagina.keyboard.press("Enter")
 
-    expect(pagina.get_by_text("Definición sintética de la intervención A")).to_be_visible()
+    expect(pagina.get_by_text("Definición sintética de la dimensión 1")).to_be_visible()
+    assert pagina.get_by_text("Definición sintética de la intervención A").count() == 0
+    assert pagina.locator('[data-egm-encabezado][data-egm-eje="fila"]').count() == 0
     expect(pagina.locator("#margen-titulo")).to_be_focused()
     pagina.keyboard.press("Tab")  # el foco sigue; la cajonera no queda atrapada
     assert pagina.evaluate("document.activeElement !== document.body")

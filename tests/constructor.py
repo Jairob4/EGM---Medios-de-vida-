@@ -3029,7 +3029,9 @@ def _fx17() -> bytes:
     intervención A y la dimensión 1 tienen definición (el encabezado de la dimensión 1 trae espacios
     en los extremos, que se quitan al emparejar); las intervenciones B a F y las dimensiones 2 a 8
     no, y devuelven «no disponible». La definición de la intervención A son dos líneas; la de la
-    dimensión 1, dos párrafos.
+    dimensión 1, dos párrafos. Solo la dimensión 1 se muestra: la definición de la intervención A
+    sirve para comprobar que NO se muestra, porque las intervenciones (filas) no llevan definición
+    (US-002-3.4, COR-034).
     """
     texto = (
         "# Intervención A\n"
@@ -3120,6 +3122,342 @@ def escribir_catalogo_002(destino: Path) -> dict[str, int]:
     destino.mkdir(parents=True, exist_ok=True)
     tamanos = {}
     for nombre, contenido in generar_catalogo_002().items():
+        (destino / nombre).write_bytes(contenido)
+        tamanos[nombre] = len(contenido)
+    return tamanos
+
+
+# ---- Fixtures del plan 003 (FX-003-nn) ---------------------------------------------------------
+#
+# FX-003-01 a FX-003-04, FX-003-06 a FX-003-11 y FX-003-13 de la tabla «Fixtures» del plan 003.
+# FX-003-05 se reutiliza del plan 001 (`esc_3_2_difiere_g_igual_h.xlsx`). FX-003-12a y FX-003-12b
+# (SC-003-06) son `003-plantillas-a.xlsx` y `003-plantillas-b.xlsx` (COR-033). Todos son
+# sintéticos y parten de la base válida; los esperados van a mano en cada docstring.
+
+
+def _fx003_01() -> bytes:
+    """FX-003-01 `003-siete-por-nueve.xlsx`: 7 intervenciones y 9 dimensiones (US-003-1.3).
+
+    Listas: Intervención A a G (la G agregada) y Dimensión 1 a 9 (la 9 agregada). Esperados a mano:
+    el total de celdas es 7 x 9 = 63. Un solo documento, N.º 1, empírico del mapa en (Intervención
+    G, Dimensión 9): 1 celda con estudios y 62 sin ningún estudio registrado; n = N = 1.
+    """
+    matriz = _vacia()
+    _agregar_intervencion(matriz, "Intervención G")
+    matriz.agregar_columna(
+        "Dimensión 9", rol="dimension", lista=["1", "0"], antes_de=ENCABEZADO_DELIMITADOR_FINAL
+    )
+    marcas = {**_marcas(), "Dimensión 9": 1}
+    matriz.agregar_fila(_estudio(1, principal="Intervención G", marcas=marcas))
+    return _regenerar_egm(matriz).a_bytes()
+
+
+def _fx003_02() -> bytes:
+    """FX-003-02 `003-celda-sin-ie.xlsx`: una celda de 3 estudios sin impacto (US-003-2.2).
+
+    Esperados a mano, los tres en (Intervención A, Dimensión 1): N.º 1 y 2, «Estudio de caso»; N.º
+    3, «Informe de proyecto». La celda tiene 3 estudios (N.º 1, 2 y 3), 0 de evaluación de impacto,
+    2 de estudio de caso (N.º 1 y 2) y 1 de informe de proyecto (N.º 3). n = N = 3; las otras 47
+    celdas valen 0. Cruce sin evaluación de impacto: (A, Dimensión 1).
+    """
+    return (
+        _vacia()
+        .agregar_fila(_estudio(1, nivel="Estudio de caso"))
+        .agregar_fila(_estudio(2, nivel="Estudio de caso"))
+        .agregar_fila(_estudio(3, nivel="Informe de proyecto"))
+        .a_bytes()
+    )
+
+
+def _fx003_03() -> bytes:
+    """FX-003-03 `003-dimensiones-nunca-juntas.xlsx`: dos dimensiones en estudios distintos.
+
+    Esperados a mano: N.º 1, (Intervención A, Dimensión 1); N.º 2, (Intervención A, Dimensión 2).
+    La Dimensión 1 y la Dimensión 2 aparecen cada una en 1 estudio y en ningún estudio juntas (el
+    par vale 0). Las demás dimensiones no tienen estudios. n = N = 2.
+    """
+    return (
+        _vacia()
+        .agregar_fila(_estudio(1, dimensiones=(1,)))
+        .agregar_fila(_estudio(2, dimensiones=(2,)))
+        .a_bytes()
+    )
+
+
+def _fx003_04() -> bytes:
+    """FX-003-04 `003-sin-ancla-ie.xlsx`: la lista de nivel no trae «Evaluación de impacto».
+
+    Se renombra el valor de impacto a «Evaluación de resultados» (como cb21), de modo que no hay
+    valor ancla de evaluación de impacto. Esperados a mano: N.º 1, nivel «Evaluación de
+    resultados», (Intervención A, Dimensión 1); N.º 2, «Estudio de caso», (Intervención B,
+    Dimensión 2). n = N = 2. La conclusión 2 queda «no disponible» (FR-003-22); las otras cinco no.
+    """
+    nuevo = "Evaluación de resultados"
+    matriz = _vacia().renombrar_valor_de_lista(_NIVEL, VALOR_IMPACTO, nuevo)
+    matriz.agregar_fila(_estudio(1, nivel=nuevo))
+    matriz.agregar_fila(_estudio(2, principal="Intervención B", dimensiones=(2,)))
+    return _regenerar_egm(matriz).a_bytes()
+
+
+def _fx003_06() -> bytes:
+    """FX-003-06 `003-territorial-uno-de-cuatro.xlsx`: 4 estudios del mapa, 1 de fuente Territorial.
+
+    Esperados a mano: N.º 1, Académica, impacto, (Intervención A, Dimensión 1); N.º 2, Académica,
+    caso, (B, Dimensión 2); N.º 3, Académica, informe, (C, Dimensión 3); N.º 4, Territorial, caso,
+    (D, Dimensión 4). n = N = 4 y P vacío. Solo Territorial: n = 1 de 4 (N.º 4), y las celdas de
+    los N.º 1 a 3 quedan en 0. Solo Institucional: 0 de 4 (ningún estudio cumple).
+    """
+    return (
+        _vacia()
+        .agregar_fila(_estudio(1, nivel=VALOR_IMPACTO))
+        .agregar_fila(_estudio(2, principal="Intervención B", dimensiones=(2,)))
+        .agregar_fila(
+            _estudio(3, principal="Intervención C", dimensiones=(3,), nivel="Informe de proyecto")
+        )
+        .agregar_fila(
+            _estudio(4, principal="Intervención D", dimensiones=(4,), fuente="Territorial")
+        )
+        .a_bytes()
+    )
+
+
+def _fx003_07() -> bytes:
+    """FX-003-07 `003-sin-nivel-no-empiricos.xlsx`: 2 estudios del mapa y 2 documentos no empíricos.
+
+    Esperados a mano: N.º 1, empírico «Estudio de caso» en (Intervención A, Dimensión 1); N.º 2,
+    empírico sin nivel en (A, Dimensión 1); N.º 3, documento teórico, y N.º 4, documento
+    normativo, ambos no empíricos y contados «Sin nivel». |R| = 4, n = N = 2 (N.º 1 y 2). Con
+    «Estudio de caso» oculto: documentos 3 de 4 (N.º 2, 3 y 4). Con «Sin nivel» oculto y «Estudio
+    de caso» visible: 1 de 4 (N.º 1).
+    """
+    return (
+        _vacia()
+        .agregar_fila(_estudio(1))
+        .agregar_fila(_estudio(2, cambios={_NIVEL: None}))
+        .agregar_fila(_no_empirico(3, {_TIPO: "Documento teórico"}))
+        .agregar_fila(_no_empirico(4, {_TIPO: "Documento normativo"}))
+        .a_bytes()
+    )
+
+
+def _fx003_08() -> bytes:
+    """FX-003-08 `003-pendiente-sin-nivel.xlsx`: FX-003-07 más un empírico pendiente sin nivel.
+
+    Esperados a mano: los N.º 1 a 4 de FX-003-07 y el N.º 5, empírico sin intervención y sin nivel
+    (pendiente, fuera del mapa). |R| = 5, |E| = 3 (N.º 1, 2 y 5), n = N = 2, P = N.º 5. Sin filtro,
+    el N.º 5 cuenta en los documentos (5 de 5). Con el filtro de nivel activo queda fuera aunque
+    «Sin nivel» esté visible (NC-INT-2).
+    """
+    return (
+        _vacia()
+        .agregar_fila(_estudio(1))
+        .agregar_fila(_estudio(2, cambios={_NIVEL: None}))
+        .agregar_fila(_no_empirico(3, {_TIPO: "Documento teórico"}))
+        .agregar_fila(_no_empirico(4, {_TIPO: "Documento normativo"}))
+        .agregar_fila(_estudio(5, cambios={_NIVEL: None, _PRINCIPAL: None, _SECUNDARIA: None}))
+        .a_bytes()
+    )
+
+
+def _fx003_09() -> bytes:
+    """FX-003-09 `003-sin-estudios-en-mapa.xlsx`: estudios empíricos y ninguno en el mapa.
+
+    Esperados a mano: N.º 1, empírico sin intervención; N.º 2, empírico con intervención A y
+    ninguna dimensión en 1; N.º 3, documento teórico. |R| = 3, |E| = 2 (N.º 1 y 2), |M| = 0,
+    P = N.º 1 y 2. Las 48 celdas valen 0 («ningún estudio registrado»).
+    """
+    return (
+        _vacia()
+        .agregar_fila(_estudio(1, cambios={_PRINCIPAL: None, _SECUNDARIA: None}))
+        .agregar_fila(_estudio(2, marcas=_marcas()))
+        .agregar_fila(_no_empirico(3, {_TIPO: "Documento teórico"}))
+        .a_bytes()
+    )
+
+
+def _fx003_10() -> bytes:
+    """FX-003-10 `003-enfoque-mixto.xlsx`: enfoques de todas las categorías en dos intervenciones.
+
+    Todos son estudios del mapa. Intervención A: N.º 1 «Sí, incorpora el enfoque de género.»
+    (Sí); N.º 2 «No desarrolla el enfoque.» (No); N.º 3 «Parcial: solo en la población.»
+    (Parcial); N.º 4 «Si bien menciona a las mujeres, no lo desarrolla.» (sin clasificar).
+    Intervención B: N.º 5 «Nota: menciona el enfoque de forma general.» (sin clasificar); N.º 6
+    celda vacía (sin diligenciar); N.º 7 «Sí. Incluye una medida diferencial.» (Sí). Esperados:
+    A, 4 estudios: Sí 1 (N.º 1), No 1 (N.º 2), Parcial 1 (N.º 3), sin clasificar 1 (N.º 4), sin
+    diligenciar 0. B, 3 estudios: Sí 1 (N.º 7), No 0, Parcial 0, sin clasificar 1 (N.º 5), sin
+    diligenciar 1 (N.º 6). Cada estudio, en una sola categoría. Las demás intervenciones, 0.
+    """
+    enfoques = (
+        (1, "Intervención A", "Sí, incorpora el enfoque de género."),
+        (2, "Intervención A", "No desarrolla el enfoque."),
+        (3, "Intervención A", "Parcial: solo en la población."),
+        (4, "Intervención A", "Si bien menciona a las mujeres, no lo desarrolla."),
+        (5, "Intervención B", "Nota: menciona el enfoque de forma general."),
+        (6, "Intervención B", None),
+        (7, "Intervención B", "Sí. Incluye una medida diferencial."),
+    )
+    matriz = _vacia()
+    for numero, principal, enfoque in enfoques:
+        matriz.agregar_fila(_estudio(numero, principal=principal, cambios={_ENFOQUE: enfoque}))
+    return matriz.a_bytes()
+
+
+def _fx003_11() -> bytes:
+    """FX-003-11 `003-composicion.xlsx`: cada campo de la conclusión 5 vacío en alguna fila.
+
+    Siete documentos (R = N.º 1 a 7). Tipo de documento: N.º 1 empírico; N.º 2 y 3 teórico; N.º 4
+    y 5 normativo; N.º 6 «Documento inventado» (fuera de lista); N.º 7 vacío. Tipo de fuente: N.º
+    1, 4 y 6 Académica; N.º 3 Territorial; N.º 5 y 7 Institucional; N.º 2 vacío. Metodología: N.º 1,
+    4 y 6 A; N.º 2 y 5 B; N.º 7 C; N.º 3 vacía. Año: N.º 1, 2010; N.º 2, 2015; N.º 3, 2020; N.º 6,
+    2012; N.º 7, 2018; N.º 4 vacío (sin diligenciar); N.º 5 «s. f.» (año no reconocido). Esperados
+    de los repartos: tipo de documento empírico 1, teórico 2, normativo 2, sin tipo de documento
+    válido 2 (N.º 6 y 7); fuente Académica 3, Institucional 2, Territorial 1, sin diligenciar 1;
+    metodología A 3, B 2, C 1, sin diligenciar 1; años reconocidos 5 (2010 a 2020), sin
+    diligenciar 1 (N.º 4), año no reconocido 1 (N.º 5). Solo el N.º 1 es empírico y está en el
+    mapa.
+    """
+
+    def documento(
+        numero: int,
+        tipo: str | None,
+        fuente: str | None,
+        metodologia: str | None,
+        anio: int | str | None,
+    ) -> dict[str, Any]:
+        base = _no_empirico(numero, {_TIPO: tipo, _FUENTE: fuente, _METODOLOGIA: metodologia})
+        return {**base, _ANIO: anio}
+
+    matriz = _vacia().agregar_fila(
+        _estudio(1, fuente="Académica", metodologia="Metodología A", anio=2010)
+    )
+    for fila in (
+        (2, "Documento teórico", None, "Metodología B", 2015),
+        (3, "Documento teórico", "Territorial", None, 2020),
+        (4, "Documento normativo", "Académica", "Metodología A", None),
+        (5, "Documento normativo", "Institucional", "Metodología B", "s. f."),
+        (6, "Documento inventado", "Académica", "Metodología A", 2012),
+        (7, None, "Institucional", "Metodología C", 2018),
+    ):
+        matriz.agregar_fila(documento(*fila))
+    return matriz.a_bytes()
+
+
+def _fx003_13() -> bytes:
+    """FX-003-13 `003-textos-por-celda.xlsx`: una celda con 2 estudios y textos conocidos.
+
+    Esperados a mano, ambos en (Intervención A, Dimensión 1), N.º 1 y 2. Textos tal cual. N.º 1:
+    indicadores «Indicador sintético uno; indicador sintético dos.»; vacío «Vacío sintético del
+    estudio uno.»; limitaciones «Limitación sintética del estudio uno.». N.º 2: indicadores
+    «Indicador sintético del estudio dos.»; vacío (celda vacía, sin texto); limitaciones
+    «Limitación sintética del estudio dos.».
+    """
+    indicadores = ENCABEZADO_DELIMITADOR_FINAL
+    vacio = "Vacío de conocimiento identificado"
+    return (
+        _vacia()
+        .agregar_fila(
+            _estudio(
+                1,
+                cambios={
+                    indicadores: "Indicador sintético uno; indicador sintético dos.",
+                    vacio: "Vacío sintético del estudio uno.",
+                    "Limitaciones": "Limitación sintética del estudio uno.",
+                },
+            )
+        )
+        .agregar_fila(
+            _estudio(
+                2,
+                cambios={
+                    indicadores: "Indicador sintético del estudio dos.",
+                    vacio: None,
+                    "Limitaciones": "Limitación sintética del estudio dos.",
+                },
+            )
+        )
+        .a_bytes()
+    )
+
+
+def _fx003_12a() -> bytes:
+    """FX-003-12a `003-plantillas-a.xlsx`: 2 estudios del mapa; las conclusiones 1 a 3 «con casos».
+
+    Esperados a mano (SC-003-06): N.º 1, «Estudio de caso», (Intervención A, Dimensión 1), enfoque
+    «Sí…»; N.º 2, «Estudio de caso», (Intervención B, Dimensión 2), enfoque vacío. n = N = 2. Cruces
+    sin estudio: 46 de 48; cruces con estudios y sin impacto: 2 ((A, D1) y (B, D2)), con 1 estudio
+    cada uno; sostén de la conclusión 2: N.º 1 y 2. Enfoque: A, 1 estudio, Sí (N.º 1); B, 1 estudio,
+    sin diligenciar (N.º 2); las otras cuatro, sin estudios. Con FX-003-12b: mismo caso en cada
+    conclusión, otros datos.
+    """
+    return (
+        _vacia()
+        .agregar_fila(_estudio(1, cambios={_ENFOQUE: "Sí, incorpora el enfoque de género."}))
+        .agregar_fila(
+            _estudio(2, principal="Intervención B", dimensiones=(2,), cambios={_ENFOQUE: None})
+        )
+        .a_bytes()
+    )
+
+
+def _fx003_12b() -> bytes:
+    """FX-003-12b `003-plantillas-b.xlsx`: 3 estudios del mapa; mismo caso que FX-003-12a.
+
+    Esperados a mano: N.º 1, «Informe de proyecto», (Intervención C, Dimensión 3), enfoque «Sí…»;
+    N.º 2, «Estudio de caso», (D, Dimensión 4), enfoque vacío; N.º 3, «Estudio de caso», (E,
+    Dimensión 5), enfoque vacío. n = N = 3. Cruces sin estudio: 45 de 48; cruces con estudios y sin
+    impacto: 3, con 1 estudio cada uno; sostén de la conclusión 2: N.º 1 a 3. Enfoque: C, 1 estudio,
+    Sí (N.º 1); D, 1 sin diligenciar (N.º 2); E, 1 sin diligenciar (N.º 3); las otras tres, sin
+    estudios.
+    """
+    return (
+        _vacia()
+        .agregar_fila(
+            _estudio(
+                1,
+                principal="Intervención C",
+                dimensiones=(3,),
+                nivel="Informe de proyecto",
+                cambios={_ENFOQUE: "Sí, incorpora el enfoque de género."},
+            )
+        )
+        .agregar_fila(
+            _estudio(2, principal="Intervención D", dimensiones=(4,), cambios={_ENFOQUE: None})
+        )
+        .agregar_fila(
+            _estudio(3, principal="Intervención E", dimensiones=(5,), cambios={_ENFOQUE: None})
+        )
+        .a_bytes()
+    )
+
+
+CATALOGO_003: dict[str, Generador] = {
+    "003-plantillas-a.xlsx": _fx003_12a,
+    "003-plantillas-b.xlsx": _fx003_12b,
+    "003-siete-por-nueve.xlsx": _fx003_01,
+    "003-celda-sin-ie.xlsx": _fx003_02,
+    "003-dimensiones-nunca-juntas.xlsx": _fx003_03,
+    "003-sin-ancla-ie.xlsx": _fx003_04,
+    "003-territorial-uno-de-cuatro.xlsx": _fx003_06,
+    "003-sin-nivel-no-empiricos.xlsx": _fx003_07,
+    "003-pendiente-sin-nivel.xlsx": _fx003_08,
+    "003-sin-estudios-en-mapa.xlsx": _fx003_09,
+    "003-enfoque-mixto.xlsx": _fx003_10,
+    "003-composicion.xlsx": _fx003_11,
+    "003-textos-por-celda.xlsx": _fx003_13,
+}
+"""Fixtures del plan 003 (sin FX-003-05, que se reutiliza; con FX-003-12a y 12b)."""
+
+
+def generar_catalogo_003() -> dict[str, bytes]:
+    """Los bytes de cada fixture del plan 003, en memoria y sin escribir nada."""
+    return {nombre: generar() for nombre, generar in CATALOGO_003.items()}
+
+
+def escribir_catalogo_003(destino: Path) -> dict[str, int]:
+    """Escribe el catálogo del plan 003 en `destino` y devuelve el tamaño de cada archivo."""
+    destino.mkdir(parents=True, exist_ok=True)
+    tamanos = {}
+    for nombre, contenido in generar_catalogo_003().items():
         (destino / nombre).write_bytes(contenido)
         tamanos[nombre] = len(contenido)
     return tamanos
@@ -3250,9 +3588,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     analizador.add_argument(
         "--catalogo",
-        choices=("001", "002", "todos"),
+        choices=("001", "002", "003", "todos"),
         default="001",
-        help="Catálogo que se escribe: el del plan 001 (por defecto), el del 002 o los dos.",
+        help="Catálogo que se escribe: el 001 (por defecto), el 002, el 003 o todos.",
     )
     argumentos = analizador.parse_args(argv)
     destino = argumentos.destino or carpeta_de_fixtures()
@@ -3261,6 +3599,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         tamanos |= escribir_catalogo(destino)
     if argumentos.catalogo in ("002", "todos"):
         tamanos |= escribir_catalogo_002(destino)
+    if argumentos.catalogo in ("003", "todos"):
+        tamanos |= escribir_catalogo_003(destino)
     print(f"{len(tamanos)} archivos escritos en {destino} ({sum(tamanos.values())} bytes).")
     return 0
 

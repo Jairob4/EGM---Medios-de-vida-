@@ -83,7 +83,7 @@ def test_el_rotulo_sin_nivel_es_el_valor_del_dominio() -> None:
 def test_el_aviso_de_mapa_sin_estudios_es_el_de_e5() -> None:
     """P-002-11, NFR-000-08 · estado E5 de flujos.md §2."""
     assert textos.aviso_mapa_sin_estudios() == (
-        "Todavía no hay estudios codificados en el mapa. Las filas y columnas son las de la "
+        "Todavía no hay estudios registrados en el mapa. Las filas y columnas son las de la "
         "matriz; cuando haya estudios empíricos con intervención y dimensiones marcadas, "
         "aparecerán aquí."
     )
@@ -218,7 +218,7 @@ def test_la_ayuda_de_teclado_es_la_del_boceto() -> None:
     """SC-002-04 · flujos.md F-002-1 (boceto `mapa.html`, #m-ayuda)."""
     assert textos.fijo("mapa.ayuda") == (
         "Con el teclado: entre al mapa con Tab, muévase con las flechas y pulse Intro para abrir "
-        "un cajón o la definición de una fila o columna. En pantallas angostas, el mapa se "
+        "un cajón o la definición de una columna. En pantallas angostas, el mapa se "
         "desplaza hacia los lados dentro de su recuadro."
     )
 

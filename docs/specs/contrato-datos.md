@@ -105,8 +105,8 @@ categorías analíticas», ambos excluidos, en el orden del archivo. Su nombre e
     `[Fuente: doc. técnico §9.2]`
 12. **Año no reconocido.** Un valor de `Año` que no sea un número entero (incluido un año escrito como texto) es
     advertencia con `N°`, columna y valor. El documento se cuenta en $R$, no cumple un filtro de año activo y en la
-    composición por año aparece como «año no reconocido», separado de «sin diligenciar». `[Fuente: decisión de Jairo, 3-nov-2026.
-    El doc. técnico §6.9 solo trata la celda vacía.]`
+    composición por año del tablero aparece en la fila «Sin dato», separada de «sin diligenciar». `[Fuente: decisión de Jairo, 3-nov-2026;
+    decisión de Jairo, 1-dic-2026 (COR-035). El doc. técnico §6.9 solo trata la celda vacía.]`
 
 **Estado de cada documento.** Todo documento de $R$ queda en uno solo de estos estados, derivados de los conjuntos
 de la sección 5 `[Fuente: Matriz Instrucciones B20, para «En el mapa»; doc. técnico §9.2, para «Empírico pendiente»; decisión de Jairo, 2-nov-2026, para los otros dos estados]`:

@@ -322,16 +322,21 @@ svg.burbuja .nivel-derivado-4 { fill: url(#trama-derivada-4); stroke: var(--tint
 .trama-linea { stroke: var(--tinta-media); stroke-width: 2; }
 .trama { position: absolute; width: 0; height: 0; overflow: hidden; }
 
-/* --- Nombres de filas y columnas: botones que abren la definición (FR-002-08, NFR-000-04; T-002-37) ---
+/* --- Nombres de columnas: botones que abren la definición (FR-002-08, NFR-000-04; T-002-37, COR-034) ---
    Se distinguen del texto común por el subrayado punteado (no solo por el color); el botón llena el encabezado
-   y mide al menos 32 px de alto (WCAG 2.5.8). Los hereda el tamaño y el peso del encabezado de la tabla. */
+   y mide al menos 32 px de alto (WCAG 2.5.8). Los hereda el tamaño y el peso del encabezado de la tabla.
+   Los nombres de las filas (intervenciones) son texto: misma medida y posición que tenían como botón, pero sin
+   subrayado punteado ni cursor de acción, porque no ofrecen definición. */
 .encabezado {
   display: block; width: 100%; min-height: 32px; margin: 0; padding: var(--e-1) 2px;
   background: transparent; color: inherit; border: 0; border-radius: var(--radio-papel);
   font: inherit; text-align: inherit; overflow-wrap: anywhere; hyphens: auto; cursor: pointer;
   text-decoration: underline dotted var(--tinta-media) 2px; text-underline-offset: 4px;
 }
-.cajonera th[scope="row"] .encabezado { padding-left: var(--e-1); }
+.cajonera th[scope="row"] .nombre-fila {
+  display: block; min-height: 32px; padding: var(--e-1) 2px var(--e-1) var(--e-1);
+  overflow-wrap: anywhere; hyphens: auto;
+}
 .encabezado:hover { text-decoration-style: solid; }
 
 /* --- Margen: fichas del cajón y definiciones (FR-002-05 a FR-002-08; T-002-31, T-002-37) ---
@@ -402,6 +407,70 @@ svg.burbuja .nivel-derivado-4 { fill: url(#trama-derivada-4); stroke: var(--tint
 .descargas .filtros-acciones { margin-top: 0; }
 .descargas-estado { margin: var(--e-1) 0 0; color: var(--tinta-media); font-weight: 700; }
 .descargas-estado:empty { margin: 0; }
+
+/* --- Tablero: cifras clave y lista del margen (US-003-1; T-003-16) ------------------------------------
+   Cada cifra es un botón (área táctil de al menos 44 px) y su rótulo va subrayado con puntos, como los nombres de fila y
+   columna de la cajonera. El foco es el anillo de siempre (--foco). La lista de N.º usa la ficha con rayado del margen. */
+.cifras-clave { display: grid; gap: var(--e-2); grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); margin: 0 0 var(--e-2); padding: 0; list-style: none; }
+.cifra-clave { border-top: 2px solid var(--tinta); padding-top: var(--e-1); min-width: 0; }
+.cifra-clave button { all: unset; box-sizing: border-box; display: block; width: 100%; min-height: 44px; cursor: pointer; color: var(--tinta); overflow-wrap: anywhere; }
+.cifra-clave button:focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
+.cifra-clave .numero { display: block; font-family: var(--familia-interfaz); font-weight: 700; font-size: var(--t-seccion); line-height: 1.1; font-variant-numeric: var(--cifras); }
+.cifra-clave .rotulo { display: block; text-decoration: underline dotted var(--tinta-media) 2px; text-underline-offset: 4px; }
+.cifra-clave button:hover .rotulo { text-decoration-style: solid; }
+.aclaracion { font-family: var(--familia-texto); font-style: italic; font-size: var(--t-texto); max-width: var(--medida); overflow-wrap: anywhere; margin: 0 0 var(--e-1); }
+.lista-numeros { margin: 0; padding-left: var(--e-3); font-variant-numeric: var(--cifras); }
+.lista-numeros li { overflow-wrap: anywhere; }
+.referencia-lista { font-family: var(--familia-texto); font-size: var(--t-texto); white-space: pre-line; }
+/* --- Tablero: conclusiones y sus notas al margen (US-003-2; T-003-27) ---------------------------------
+   Cada conclusión es un artículo con filete superior; la nota al margen es un botón con aspecto de enlace (área de al menos
+   44 px). La conclusión no disponible va atenuada con borde discontinuo (no solo por el color). Las tablas llevan filas y
+   encabezados reales; una fila sin estudios ocupa el resto con «ningún estudio registrado». */
+.conclusiones { margin-top: var(--e-4); }
+.mapa-tablero { margin-top: var(--e-4); }
+.conclusion { border-top: 2px solid var(--tinta); padding-top: var(--e-1); margin: 0 0 var(--e-3); min-width: 0; }
+.conclusion h3 { margin: 0 0 var(--e-1); overflow-wrap: anywhere; }
+.conclusion--no_disponible { border-top-style: dashed; }
+.conclusion--no_disponible .prosa { color: var(--tinta-media); }
+.cruces-conclusion { margin: var(--e-1) 0; max-width: var(--medida); }
+.cruces-conclusion summary { cursor: pointer; min-height: 44px; display: list-item; font-weight: 700; overflow-wrap: anywhere; }
+.cruces-conclusion summary:focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
+.cruces-conclusion ul { margin: 0; padding-left: var(--e-3); }
+.cruces-conclusion li { overflow-wrap: anywhere; }
+.conclusion .nota-margen { margin-top: var(--e-1); }
+.nota-enlace { all: unset; box-sizing: border-box; display: inline-block; min-height: 44px; cursor: pointer; color: var(--tinta); text-decoration: underline dotted var(--tinta-media) 2px; text-underline-offset: 4px; overflow-wrap: anywhere; }
+.nota-enlace:hover { text-decoration-style: solid; }
+.nota-enlace:focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
+.conclusion .prosa { overflow-x: auto; }
+.tabla-desplazable { overflow-x: auto; max-width: 100%; }
+.tabla-desplazable:focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
+table.composicion { border-collapse: collapse; margin: var(--e-1) 0; font-variant-numeric: var(--cifras); max-width: 100%; }
+table.composicion caption { text-align: left; font-weight: 700; padding-bottom: 4px; }
+table.composicion th, table.composicion td { border-bottom: 1px solid var(--rayado); padding: 4px var(--e-1); text-align: left; vertical-align: top; }
+table.composicion thead th { border-bottom: 2px solid var(--tinta); font-family: var(--familia-interfaz); }
+/* Celdas «n (N.º …)»: la lista puede ser larga y se parte en varias líneas; a la izquierda se lee mejor que a la derecha (COR-037, T-003-101). */
+table.composicion td.n { text-align: left; overflow-wrap: anywhere; min-width: 9ch; }
+/* Conclusión 6: un desplegable por celda con los textos tal cual (T-003-49). Sin recortar: el texto se parte, no se corta. */
+.celda-textos { margin: var(--e-1) 0; max-width: var(--medida); border: 1px solid var(--rayado); border-left: 3px solid var(--tinta-media); padding: 0 var(--e-1); }
+.celda-textos summary { cursor: pointer; min-height: 44px; display: list-item; align-content: center; font-weight: 700; overflow-wrap: anywhere; }
+.celda-textos summary:focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
+.celda-textos[open] { border-left-color: var(--tinta); }
+.ficha-textos { margin: 0 0 var(--e-1); }
+.ficha-textos dt { font-family: var(--familia-interfaz); font-weight: 700; margin-top: var(--e-1); overflow-wrap: anywhere; }
+.ficha-textos dd { margin: 2px 0 0; overflow-wrap: anywhere; }
+.texto-tal-cual { white-space: pre-line; }
+.sin-diligenciar { font-style: italic; color: var(--tinta-media); }
+@media (forced-colors: active) {
+  .conclusion { border-top-color: CanvasText; }
+  .celda-textos { border-color: CanvasText; }
+  .nota-enlace { color: LinkText; }
+  .nota-enlace:focus-visible, .cruces-conclusion summary:focus-visible, .celda-textos summary:focus-visible { outline-color: Highlight; }
+}
+@media (forced-colors: active) {
+  .cifra-clave { border-top-color: CanvasText; }
+  .cifra-clave button { color: ButtonText; }
+  .cifra-clave button:focus-visible { outline-color: Highlight; }
+}
 
 /* --- Pantallas angostas (desde 360 px): la página nunca se desplaza en horizontal -- */
 @media (max-width: 599px) {

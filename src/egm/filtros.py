@@ -3,7 +3,8 @@
 Plan 002. Fase 2 (T-002-06 y lo que T-002-07 necesita de ella): el tipo `Filtro`, el valor
 `SIN_FILTRO` y el predicado `cumple_estudio`. Historia 4 (T-002-20): las opciones de cada control
 (`opciones`), la selección de la persona (`Seleccion`), la regla de «activo» (`normalizar`) y los
-controles activos (`activos`). `cumple_documento` llega con el plan 003.
+controles activos (`activos`). Plan 003 (T-003-53): `cumple_documento`, el predicado de los
+documentos de las cifras del tablero.
 
 Un filtro es un predicado sobre las filas (contrato §5). Cada uno de sus cuatro controles vale
 `None` cuando no está activo (no deja fuera a nadie) o lo que deja pasar cuando lo está:
@@ -47,6 +48,7 @@ __all__ = [
     "OpcionesFiltro",
     "Seleccion",
     "activos",
+    "cumple_documento",
     "cumple_estudio",
     "normalizar",
     "opciones",
@@ -78,15 +80,24 @@ def _en_lista(valor: str | None, elegidos: frozenset[str] | None) -> bool:
     return valor is not None and valor in elegidos
 
 
+_ESTADOS_SIN_NIVEL_NO_CUMPLE: Final = frozenset(
+    {EstadoDocumento.EMPIRICO_PENDIENTE, EstadoDocumento.SIN_TIPO_VALIDO}
+)
+"""Estados cuyo documento sin nivel no cumple un filtro de nivel activo."""
+
+
 def _en_nivel(documento: Documento, niveles: frozenset[str] | None) -> bool:
     """El nivel del documento es uno de los elegidos; `SIN_NIVEL` cubre vacío y «No aplica…».
 
     Un estudio empírico pendiente sin nivel **no** se trata como «Sin nivel» (decisión de Jairo,
     21-nov-2026, NC-INT-2): no cumple un filtro de nivel activo, ni siquiera con `SIN_NIVEL`.
+    Lo mismo vale para un documento «Sin tipo de documento válido» con nivel vacío o «No aplica…»
+    (contrato §5; decisión de Jairo, 1-dic-2026; COR-033); con un nivel de la lista, cumple si está
+    entre los elegidos.
     """
     if niveles is None:
         return True
-    if documento.nivel == SIN_NIVEL and documento.estado is EstadoDocumento.EMPIRICO_PENDIENTE:
+    if documento.nivel == SIN_NIVEL and documento.estado in _ESTADOS_SIN_NIVEL_NO_CUMPLE:
         return False
     return documento.nivel in niveles
 
@@ -111,6 +122,28 @@ def cumple_estudio(doc: Documento, filtro: Filtro) -> bool:
         and _en_nivel(doc, filtro.niveles)
         and _en_rango(doc.anio, filtro.anios)
     )
+
+
+def cumple_documento(doc: Documento, filtro: Filtro) -> bool:
+    """Si el documento pasa el filtro en las cifras de documentos del tablero (FR-003-14).
+
+    Igual que `cumple_estudio`, salvo en el control de nivel: un documento no empírico se trata como
+    «Sin nivel», de modo que cumple un filtro de nivel activo si y solo si «Sin nivel» está entre
+    los niveles que pasan (decisión de Jairo, 21-nov-2026). Un empírico pendiente sin nivel no
+    cumple un filtro de nivel activo (NC-INT-2), como en `cumple_estudio`.
+
+    Un documento «Sin tipo de documento válido» cumple un filtro de nivel activo solo si su nivel es
+    uno de los elegidos de la lista; vacío o «No aplica…» no lo cumple (COR-033).
+    """
+    if doc.estado is EstadoDocumento.NO_EMPIRICO:
+        if filtro.niveles is not None and SIN_NIVEL not in filtro.niveles:
+            return False
+        return (
+            _en_lista(doc.tipo_fuente, filtro.tipos_fuente)
+            and _en_lista(doc.metodologia, filtro.metodologias)
+            and _en_rango(doc.anio, filtro.anios)
+        )
+    return cumple_estudio(doc, filtro)
 
 
 # --------------------------------------------------------------------------------------------

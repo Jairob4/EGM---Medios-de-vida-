@@ -96,7 +96,7 @@ por eso todos los specs están en v0.
 ### Measurable Outcomes
 
 - **SC-000-01**: La huella del archivo de la matriz es idéntica antes y después de usar la herramienta.
-- **SC-000-02**: En una muestra de números tomados de cada vista, el 100 % se abre en su lista de N.º, y esa lista reproduce el número.
+- **SC-000-02**: En una muestra de números tomados de cada vista, el 100 % se abre en su lista de N.º, y esa lista reproduce el número. Se exceptúan las dos cifras del tablero que cuentan celdas: su número es el de sus cruces, y su lista de N.º trae los estudios que ocupan esas celdas o, en las celdas sin ningún estudio registrado, los estudios revisados. Se exceptúan también, en las conclusiones 1, 2 y 6 del tablero, los números que cuentan cruces o celdas: su lista de N.º trae los estudios revisados (conclusión 1) o los estudios que ocupan esos cruces o celdas (conclusiones 2 y 6) [Fuente: decisión de Jairo, 30-nov-2026; NC-P003-2].
 - **SC-000-03**: Una revisión de los textos de la interfaz no encuentra tuteo, fórmulas ni preguntas dirigidas al equipo.
 - **SC-000-04**: Una auditoría contra WCAG 2.2 AA no deja hallazgos de ese nivel en ninguna vista.
 - **SC-000-05**: Todas las vistas se usan por completo con 360 px de ancho, sin desplazamiento horizontal de la página.
@@ -125,7 +125,7 @@ por eso todos los specs están en v0.
 
 ## Temas por definir con el equipo
 
-- **Definiciones de filas y columnas.** Salen de un archivo de texto aparte. Mientras no exista, la interfaz indica «definición no disponible». `[Fuente: decisión de Jairo, 2-nov-2026]`
+- **Definiciones de las dimensiones.** Salen de un archivo de texto aparte; si una dimensión no tiene definición, la interfaz indica «definición no disponible». Las intervenciones no llevan definición en la herramienta. `[Fuente: decisión de Jairo, 2-nov-2026; decisión de Jairo, 1-dic-2026]`
 
 ## Notas sobre las fuentes
 

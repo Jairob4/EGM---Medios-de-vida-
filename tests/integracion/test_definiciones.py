@@ -1,11 +1,12 @@
 """Plan 002, Fase 6, historia 3 (T-002-33): consultar definiciones (rutas y configuración).
 
-Pruebas P-002-51 (US-002-3.3, FR-002-08: sin archivo de definiciones todo encabezado dice
+Pruebas P-002-51 (US-002-3.3, FR-002-08: sin archivo de definiciones todo nombre de columna dice
 «definición no disponible», el mapa sigue funcionando y la configuración sin ruta no falla) y
-P-002-52 (US-002-3.1, FR-002-08: seleccionar el nombre de una fila o de una columna muestra su
-texto sin alteraciones), más la configuración de la ruta opcional (T-002-35) y la ruta
-`GET /definicion/<fila|columna>/<posición>` (T-002-36), cuyo modelo de vista se lee con las
-plantillas de prueba de `tests/ayudas_margen.py` (no dependen de las de `disenador-front`).
+P-002-52 (US-002-3.1 y 3.4, FR-002-08: seleccionar el nombre de una columna muestra su texto sin
+alteraciones; el de una fila no ofrece definición, aunque el archivo la traiga; COR-034), más la
+configuración de la ruta opcional (T-002-35) y la ruta
+`GET /definicion/columna/<posición>` (T-002-36; `fila` responde 404), cuyo modelo de vista se lee
+con las plantillas de prueba de `tests/ayudas_margen.py` (no dependen de las de `disenador-front`).
 
 Decisión de Jairo: el equipo no ha suministrado el archivo de definiciones; la herramienta debe
 funcionar sin él (caso actual, F-002-3). Los esperados están escritos a mano a partir del docstring
@@ -127,20 +128,22 @@ def test_p_002_51_una_ruta_que_no_es_un_texto_si_es_un_error_de_configuracion(
 
 
 def test_p_002_51_sin_definiciones_todo_encabezado_dice_no_disponible_y_el_mapa_funciona() -> None:
-    """P-002-51 · US-002-3.3: FX-03 (7 × 9), sin archivo; las 16 definiciones no están disponibles
-    y el mapa se dibuja completo."""
+    """P-002-51 · US-002-3.3, US-002-3.4: FX-03 (7 × 9), sin archivo; las 9 definiciones de
+    columna no están disponibles, las 7 filas no ofrecen definición (404) y el mapa se dibuja
+    completo."""
     app = _app_con(cargar_configuracion(None))
     _, cliente, ficha = margen.abrir(FX03, app)
 
-    for eje, cuantos in (("fila", 7), ("columna", 9)):
-        for posicion in range(cuantos):
-            vista = margen.modelo(margen.pedir(cliente, ficha, f"/definicion/{eje}/{posicion}"))
-            assert vista["eje"] == eje
-            assert vista["posicion"] == posicion
-            assert vista["texto"] is None
-            assert vista["disponible"] is False
-            assert vista["no_disponible"] == NO_DISPONIBLE
-            assert vista["titulo"] == vista["nombre"]
+    for posicion in range(9):
+        vista = margen.modelo(margen.pedir(cliente, ficha, f"/definicion/columna/{posicion}"))
+        assert vista["eje"] == "columna"
+        assert vista["posicion"] == posicion
+        assert vista["texto"] is None
+        assert vista["disponible"] is False
+        assert vista["no_disponible"] == NO_DISPONIBLE
+        assert vista["titulo"] == vista["nombre"]
+    for posicion in range(7):
+        assert margen.pedir(cliente, ficha, f"/definicion/fila/{posicion}").status_code == 404
     mapa = margen.modelo(margen.pedir(cliente, ficha, "/vista/resultado"))
     assert len(mapa["filas"]) == 7
     assert sum(len(f["celdas"]) for f in mapa["filas"]) == 63
@@ -149,37 +152,40 @@ def test_p_002_51_sin_definiciones_todo_encabezado_dice_no_disponible_y_el_mapa_
 # ---- P-002-52: seleccionar el nombre muestra su texto -------------------------------------------
 
 
-def test_p_002_52_seleccionar_el_nombre_de_una_fila_muestra_su_texto_sin_alteraciones(
+def test_p_002_52_la_intervencion_definida_en_el_archivo_no_se_muestra_y_su_ruta_da_404(
     tmp_path: Path,
 ) -> None:
-    """P-002-52 · US-002-3.1, FR-002-08: FX-17 en el archivo de definiciones; la intervención A."""
+    """P-002-52 · US-002-3.4, FR-002-08 (COR-034): FX-17 define la intervención A, pero las filas
+    no llevan definición: ninguna ruta de fila la entrega y su texto no aparece en ninguna
+    respuesta."""
     base = (carpeta_de_fixtures() / "002_definiciones.txt").read_bytes()
     app = _app_con(_config_con_definiciones(tmp_path, base))
     _, cliente, ficha = margen.abrir(FX14, app)
 
-    vista = margen.modelo(margen.pedir(cliente, ficha, "/definicion/fila/0"))
-
-    assert vista["nombre"] == "Intervención A"
-    assert vista["texto"] == DEFINICION_A
-    assert vista["disponible"] is True
+    for posicion in range(6):
+        respuesta = margen.pedir(cliente, ficha, f"/definicion/fila/{posicion}")
+        assert respuesta.status_code == 404, posicion
+        assert "Definición sintética de la intervención A" not in respuesta.text
+    for ruta in ("/vista/resultado", "/cajon/0/0", "/definicion/columna/0"):
+        respuesta = margen.pedir(cliente, ficha, ruta)
+        assert respuesta.status_code == 200, ruta
+        assert "Definición sintética de la intervención A" not in respuesta.text, ruta
 
 
 def test_p_002_52_seleccionar_el_nombre_de_una_columna_muestra_su_texto_y_las_demas_no(
     tmp_path: Path,
 ) -> None:
-    """P-002-52 · US-002-3.1 y 3.2: la dimensión 1 tiene definición; la dimensión 2 y la
-    intervención B no, y el mapa sigue funcionando."""
+    """P-002-52 · US-002-3.1 y 3.2: la dimensión 1 tiene definición; la dimensión 2 no, y el mapa
+    sigue funcionando."""
     base = (carpeta_de_fixtures() / "002_definiciones.txt").read_bytes()
     app = _app_con(_config_con_definiciones(tmp_path, base))
     _, cliente, ficha = margen.abrir(FX14, app)
 
     d1 = margen.modelo(margen.pedir(cliente, ficha, "/definicion/columna/0"))
     d2 = margen.modelo(margen.pedir(cliente, ficha, "/definicion/columna/1"))
-    b = margen.modelo(margen.pedir(cliente, ficha, "/definicion/fila/1"))
 
     assert (d1["nombre"], d1["texto"]) == ("Dimensión 1", DEFINICION_D1)
     assert (d2["nombre"], d2["texto"], d2["disponible"]) == ("Dimensión 2", None, False)
-    assert (b["nombre"], b["texto"], b["disponible"]) == ("Intervención B", None, False)
     assert margen.pedir(cliente, ficha, "/vista/resultado").status_code == 200
 
 
@@ -188,12 +194,12 @@ def test_p_002_52_el_texto_con_caracteres_especiales_llega_sin_alterar_y_se_esca
 ) -> None:
     """P-002-52 · FR-002-08: el modelo trae el texto del equipo tal cual; la plantilla lo escapa."""
     texto = "<b>Negrita</b> & «comillas» {{ llaves }} {% marca %} 100% propio\n\nSegundo párrafo."
-    contenido = f"# Intervención A\n{texto}\n".encode()
+    contenido = f"# Dimensión 1\n{texto}\n".encode()
     config = _config_con_definiciones(tmp_path, contenido)
     app = _app_con(config)
     _, cliente, ficha = margen.abrir(FX14, app)
 
-    vista = margen.modelo(margen.pedir(cliente, ficha, "/definicion/fila/0"))
+    vista = margen.modelo(margen.pedir(cliente, ficha, "/definicion/columna/0"))
 
     assert vista["texto"] == texto
     dibujo = app.state.servicios.plantillas.from_string("{{ texto }}").render(
@@ -230,17 +236,25 @@ def test_la_configuracion_lee_el_archivo_de_definiciones_en_modo_lectura(tmp_pat
 
 
 def test_el_nombre_del_encabezado_del_archivo_se_empareja_con_los_nombres_de_la_vista() -> None:
-    """P-002-52 · ADR-004 punto 4: `vista_definicion` usa el mismo nombre que `Definiciones.de`."""
+    """P-002-52 · ADR-004 punto 4: `vista_definicion` usa el mismo nombre que `Definiciones.de`,
+    solo para dimensiones (COR-034): el esquema de FX-14 tiene 8 columnas."""
     resultado = procesar(web.fixture(FX14), FX14, FECHA)
     assert isinstance(resultado, ResultadoLectura)
     sesion = Sesion(resultado, FECHA, SIN_FILTRO)
     definiciones = cargar((carpeta_de_fixtures() / "002_definiciones.txt").read_text("utf-8"))
 
-    vista = presentacion.vista_definicion(sesion, definiciones, "fila", 0)
-    fuera = presentacion.vista_definicion(sesion, definiciones, "fila", 6)
-    sin_eje = presentacion.vista_definicion(sesion, definiciones, "otro", 0)  # type: ignore[arg-type]
+    vista = presentacion.vista_definicion(sesion, definiciones, 0)
+    sin_texto = presentacion.vista_definicion(sesion, definiciones, 1)
+    fuera = presentacion.vista_definicion(sesion, definiciones, 8)
+    negativa = presentacion.vista_definicion(sesion, definiciones, -1)
 
     assert vista is not None
-    assert vista.texto == DEFINICION_A
+    assert (vista.nombre, vista.eje, vista.texto) == ("Dimensión 1", "columna", DEFINICION_D1)
+    assert sin_texto is not None
+    assert (sin_texto.nombre, sin_texto.texto, sin_texto.disponible) == (
+        "Dimensión 2",
+        None,
+        False,
+    )
     assert fuera is None
-    assert sin_eje is None
+    assert negativa is None

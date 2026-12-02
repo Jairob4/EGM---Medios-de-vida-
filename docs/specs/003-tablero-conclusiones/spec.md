@@ -92,7 +92,7 @@ sostienen y cuáles son.
 8. **Scenario**: US-003-2.8 Toda conclusión con su lista
    - **Given** cualquier conclusión visible
    - **When** la persona pide sus estudios
-   - **Then** ve la lista de N.º que la sostienen, y su longitud coincide con el conteo indicado
+   - **Then** ve la lista de N.º que la sostienen, y su longitud coincide con el número de estudios o documentos que la sostienen; en las conclusiones 1, 2 y 6, el número de cruces o de celdas no lo reproduce la lista, y una frase aclara que ese número cuenta cruces o celdas y que un mismo estudio puede ocupar varios
 
 9. **Scenario**: US-003-2.9 Conclusión 4, nunca juntas
    - **Given** una matriz sintética con dos dimensiones marcadas en estudios distintos y nunca en el mismo
@@ -224,7 +224,7 @@ La persona pasa del mapa al tablero sin perder lo que estaba mirando. Esta histo
 - ¿Qué valores de nivel se ofrecen en el filtro? Los de la lista, sin «No aplica», más la entrada «Sin nivel» cuando existan esos estudios o documentos no empíricos (FR-002-12). En las cifras de documentos, un documento no empírico se trata como «Sin nivel»: sigue contado con el filtro de nivel activo y solo sale al ocultar esa entrada (FR-003-14). [Fuente: decisión de Jairo, 21-nov-2026]
 - ¿Qué es «N» en «n de N»? Cuenta el mismo tipo de elemento que la cifra: documentos en las cifras de documentos, estudios en las de estudios.
 - ¿Qué pasa si falta el ancla de evaluación de impacto? La conclusión 2 queda «no disponible»; ver `contrato-datos.md` §4.1.
-- ¿Qué pasa con un documento con año no reconocido? En la composición por año aparece como «año no reconocido», separado de «sin diligenciar».
+- ¿Qué pasa con un documento con año no reconocido o sin tipo de documento válido? En la composición del tablero aparece en la fila «Sin dato» de su tabla (año o tipo de documento), separada de «sin diligenciar»; cada tabla suma el total de documentos. [Fuente: decisión de Jairo, 3-nov-2026; decisión de Jairo, 1-dic-2026]
 
 ## Requirements *(mandatory)*
 
@@ -255,8 +255,8 @@ La persona pasa del mapa al tablero sin perder lo que estaba mirando. Esta histo
 
 ### Key Entities
 
-- **Cifra clave**: número del tablero con su lista de N.º.
-- **Conclusión**: frase en lenguaje llano, generada por plantilla, con su conteo y su lista de N.º.
+- **Cifra clave**: número del tablero con su lista de N.º. Las dos cifras de celdas cuentan celdas, no estudios: su lista trae los estudios que ocupan esas celdas o los estudios revisados, y un mismo estudio puede ocupar varias celdas [Fuente: decisión de Jairo, 30-nov-2026].
+- **Conclusión**: frase en lenguaje llano, generada por plantilla, con su conteo y su lista de N.º. En las conclusiones 1, 2 y 6, el número de cruces o de celdas cuenta cruces o celdas, no estudios: su lista trae los estudios revisados (conclusión 1) o los que ocupan esos cruces o celdas (conclusiones 2 y 6), y un mismo estudio puede ocupar varios [Fuente: decisión de Jairo, 30-nov-2026].
 - **Documento**: base de la conclusión 5.
 - **Estudio empírico**: base de las conclusiones 1 a 4 y 6.
 - **Filtro**: selección activa compartida con el mapa.
@@ -265,7 +265,7 @@ La persona pasa del mapa al tablero sin perder lo que estaba mirando. Esta histo
 
 ### Measurable Outcomes
 
-- **SC-003-01**: Las seis conclusiones se muestran con su conteo y su lista de N.º, y en el 100 % de los casos la lista reproduce el conteo.
+- **SC-003-01**: Las seis conclusiones se muestran con su conteo y su lista de N.º, y en el 100 % de los casos la lista reproduce el número de estudios o documentos que la sostienen. En las conclusiones 1, 2 y 6, el número de cruces o de celdas no lo reproduce la lista, que trae los estudios revisados (conclusión 1) o los que ocupan esos cruces o celdas (conclusiones 2 y 6), y una frase aclara que ese número cuenta cruces o celdas.
 - **SC-003-02**: Todas las cifras del tablero coinciden con el apéndice A del contrato al procesar la instancia de ejemplo.
 - **SC-003-03**: En todas las combinaciones de filtros de una matriz sintética, cifras y conclusiones coinciden con un recálculo independiente.
 - **SC-003-04**: Una revisión de los textos no encuentra porcentajes, «brecha» con filtros activos, ni afirmaciones sobre si una ayuda funciona.

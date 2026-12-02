@@ -239,7 +239,7 @@ def test_p_002_11_el_modelo_del_mapa_sin_estudios_trae_todo_y_el_aviso_e5() -> N
     assert (len(vista.filas), len(vista.columnas), len(celdas)) == (6, 8, 48)
     assert {c.rotulo for c in celdas} == {"ningún estudio registrado"}
     assert vista.aviso_sin_estudios is not None
-    assert vista.aviso_sin_estudios.startswith("Todavía no hay estudios codificados en el mapa.")
+    assert vista.aviso_sin_estudios.startswith("Todavía no hay estudios registrados en el mapa.")
 
 
 def test_p_002_11_la_pagina_del_mapa_sin_estudios_muestra_el_rotulo_y_el_aviso() -> None:
@@ -247,7 +247,7 @@ def test_p_002_11_la_pagina_del_mapa_sin_estudios_muestra_el_rotulo_y_el_aviso()
     html = _pagina("002_sin_estudios.xlsx")
     texto = web.texto_visible(html)
     assert texto.count("ningún estudio registrado") >= 48
-    assert "Todavía no hay estudios codificados en el mapa." in texto
+    assert "Todavía no hay estudios registrados en el mapa." in texto
     assert "no investigado" not in texto.lower()
 
 

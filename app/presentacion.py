@@ -24,6 +24,7 @@ from app.colofon import ConfiguracionColofon, VistaColofon, componer
 from app.sesiones import AVISO_INACTIVIDAD, INACTIVIDAD, CausaFin, Sesion
 from egm import conteo, textos
 from egm.archivo import LIMITE_BYTES
+from egm.conclusiones import CifrasClave, Conclusion, cifras_clave, conclusiones
 from egm.definiciones import Definiciones
 from egm.filtros import Filtro, activos, opciones
 from egm.modelo import (
@@ -39,6 +40,7 @@ from egm.modelo import (
     ResultadoLectura,
     Rol,
 )
+from egm.porcentajes import PoliticaPorcentajes
 from egm.verificacion import Verificacion
 
 __all__ = [
@@ -51,12 +53,16 @@ __all__ = [
     "CLASE_SIN_NIVEL",
     "DESTINO_RESULTADO",
     "EJE_COLUMNA",
-    "EJE_FILA",
     "NIVELES_CON_ESTILO",
     "RADIO_BASE",
     "RADIO_MAXIMO",
     "RUTA_ACTUALIZAR",
+    "RUTA_LISTA_CIFRA",
+    "RUTA_LISTA_CONCLUSION",
     "RUTA_RESTABLECER",
+    "RUTA_TABLERO",
+    "RUTA_TABLERO_ACTUALIZAR",
+    "RUTA_TABLERO_RESTABLECER",
     "VARIANTES_DERIVADAS",
     "VistaAvisoInactividad",
     "VistaAnios",
@@ -71,17 +77,26 @@ __all__ = [
     "VistaEncabezado",
     "VistaEnfoque",
     "VistaEnlace",
+    "VistaCifra",
+    "VistaCeldaConclusion",
+    "VistaConclusion",
+    "VistaFilaTabla",
+    "VistaTablaConclusion",
+    "VistaElementoLista",
     "VistaEstudio",
     "VistaFicha",
     "VistaFila",
     "VistaFiltros",
     "VistaInicio",
     "VistaLimite",
+    "VistaLista",
     "VistaMapa",
     "VistaMensaje",
     "VistaNivel",
     "VistaOpcion",
     "VistaPagina",
+    "VistaTablero",
+    "VistaTextoCelda",
     "VistaTexto",
     "burbuja_saturada",
     "cabecera_de",
@@ -92,6 +107,8 @@ __all__ = [
     "ruta_cajon",
     "ruta_definicion",
     "ruta_ficha",
+    "ruta_lista_cifra",
+    "ruta_lista_conclusion",
     "ruta_mapa",
     "vista_avisos",
     "vista_cajon",
@@ -99,11 +116,14 @@ __all__ = [
     "vista_ficha",
     "vista_filtros",
     "vista_inicio",
+    "vista_lista",
+    "vista_lista_conclusion",
     "vista_mapa",
     "vista_mensaje_error_contrato",
     "vista_mensaje_fin_de_sesion",
     "vista_mensaje_rechazo",
     "vista_pagina",
+    "vista_tablero",
 ]
 
 DESTINO_RESULTADO: Final = "/vista/resultado"
@@ -208,9 +228,19 @@ def _aviso_de_inactividad() -> VistaAvisoInactividad:
     )
 
 
-def _cabecera_con_matriz(resultado: ResultadoLectura) -> VistaCabecera:
+def _navegacion(actual: str | None) -> tuple[VistaEnlace, ...]:
+    """La navegación «Mapa | Tablero»: rutas fijas, con la vista en curso marcada (FR-003-13)."""
+    return (
+        VistaEnlace(textos.fijo("navegacion.mapa"), DESTINO_RESULTADO, actual == "mapa"),
+        VistaEnlace(textos.fijo("navegacion.tablero"), RUTA_TABLERO, actual == "tablero"),
+    )
+
+
+def _cabecera_con_matriz(resultado: ResultadoLectura, actual: str | None = None) -> VistaCabecera:
+    """La cabecera con matriz; con `actual` («mapa» o «tablero») lleva la navegación."""
     return VistaCabecera(
         textos.cabecera_corrida(resultado.identificacion, len(resultado.corpus.documentos)),
+        vistas=_navegacion(actual) if actual is not None else (),
         aviso=_aviso_de_inactividad(),
     )
 
@@ -339,6 +369,12 @@ RUTA_ACTUALIZAR: Final = "/filtros/actualizar"
 """`POST` de «Actualizar vista» (T-002-23): aplica la selección y devuelve la vista."""
 RUTA_RESTABLECER: Final = "/filtros/restablecer"
 """`POST` de «Restablecer» (T-002-23): quita los filtros y devuelve de inmediato la vista."""
+RUTA_TABLERO_ACTUALIZAR: Final = "/tablero/filtros/actualizar"
+"""`POST` de «Actualizar vista» enviado desde el tablero (T-003-56): aplica la selección y devuelve
+el tablero. El estado aplicado es el mismo de la sesión, uno solo (FR-002-15)."""
+RUTA_TABLERO_RESTABLECER: Final = "/tablero/filtros/restablecer"
+"""`POST` de «Restablecer» enviado desde el tablero (T-003-56): quita los filtros y devuelve el
+tablero."""
 CAMPO_TIPO_FUENTE: Final = "fuente"
 CAMPO_METODOLOGIA: Final = "metodologia"
 CAMPO_NIVEL: Final = "nivel"
@@ -576,12 +612,9 @@ class VistaFiltros:
 # El detalle de un cajón, la ficha de un estudio y las definiciones (plan 002, historias 2 y 3)
 # --------------------------------------------------------------------------------------------
 
-EJE_FILA: Final = "fila"
 EJE_COLUMNA: Final = "columna"
-"""Los dos ejes de la cajonera: una definición es de una intervención (fila) o de una dimensión
-(columna)."""
-
-type Eje = Literal["fila", "columna"]
+"""El único eje con definiciones: las dimensiones (columnas). Las intervenciones (filas) no llevan
+definición, aunque el archivo traiga un texto con su nombre (COR-034)."""
 
 RUTA_CAJON: Final = "/cajon"
 RUTA_FICHA: Final = "/estudio"
@@ -603,9 +636,9 @@ def ruta_ficha(posicion: int, cajon: tuple[int, int] | None = None) -> str:
     return ruta if cajon is None else f"{ruta}?fila={cajon[0]}&columna={cajon[1]}"
 
 
-def ruta_definicion(eje: Eje, posicion: int) -> str:
-    """`GET /definicion/<fila|columna>/<posición>`: el fragmento del margen con una definición."""
-    return f"{RUTA_DEFINICION}/{eje}/{posicion}"
+def ruta_definicion(posicion: int) -> str:
+    """`GET /definicion/columna/<posición>`: el fragmento del margen con una definición."""
+    return f"{RUTA_DEFINICION}/{EJE_COLUMNA}/{posicion}"
 
 
 def ruta_mapa(cajon: tuple[int, int] | None = None) -> str:
@@ -791,16 +824,16 @@ class VistaFicha:
 
 @dataclass(frozen=True, slots=True)
 class VistaDefinicion:
-    """La definición de una fila o columna en el margen (V6, F-002-3).
+    """La definición de una dimensión (columna) en el margen (V6, F-002-3).
 
-    Fragmento que devuelve `GET /definicion/<fila|columna>/<posición>` (`margen_definicion.html`,
+    Fragmento que devuelve `GET /definicion/columna/<posición>` (`margen_definicion.html`,
     contexto `vista`). La plantilla muestra `titulo` (el nombre; recibe el foco) y, debajo, `texto`
     TAL CUAL del equipo, o `no_disponible` si `disponible` es falso («Definición no disponible.»).
     Sin archivo de definiciones, todas son no disponibles y el mapa sigue funcionando.
     """
 
     eje: str
-    """«fila» (una intervención) o «columna» (una dimensión)."""
+    """Siempre «columna» (una dimensión): las intervenciones no llevan definición (COR-034)."""
     posicion: int
     nombre: str
     titulo: str
@@ -1023,30 +1056,52 @@ def _de_las_ofrecidas(
     return [valor for valor in ofrecidas if valor in marcadas]
 
 
-def vista_filtros(sesion: Sesion, m: conteo.Mapa) -> VistaFiltros:
+def vista_filtros(
+    sesion: Sesion, m: conteo.Mapa, documentos: tuple[int, int] | None = None
+) -> VistaFiltros:
     """El bloque «Filtros y leyenda» de la sesión: lo último aplicado (FR-002-09 a FR-002-13).
 
     `m` es el mapa de la sesión con su filtro aplicado (`conteo.mapa(esquema, corpus, filtro)`):
     de él salen las cuentas de la leyenda y el «n de N» del resumen. Los controles se dibujan con lo
     aplicado, no con lo que la persona movió sin aplicar (E6). Ver `VistaFiltros` para el contrato
     con las plantillas.
+
+    En el tablero se pasa `documentos` = ($n$, $N$) de los documentos: el resumen dice «n de N» de
+    estudios del mapa y de documentos, y los botones envían a las rutas del tablero, que devuelven
+    el tablero (T-003-56, FR-003-13, FR-003-14).
     """
     resultado = sesion.resultado
     filtro: Filtro = sesion.filtro
     ofrecidas = opciones(resultado.esquema, resultado.corpus)
     niveles = _leyenda(resultado, ofrecidas.niveles, m.estudios, filtro.niveles)
     activos_ahora = activos(filtro)
-    return VistaFiltros(
-        titulo=textos.titulo_de_filtros(len(activos_ahora)),
-        numero_de_activos=len(activos_ahora),
-        resumen=textos.resumen_de_filtros(
-            tipos_fuente=_de_las_ofrecidas(ofrecidas.tipos_fuente, filtro.tipos_fuente),
-            metodologias=_de_las_ofrecidas(ofrecidas.metodologias, filtro.metodologias),
-            niveles=_de_las_ofrecidas(ofrecidas.niveles, filtro.niveles),
+    fuentes = _de_las_ofrecidas(ofrecidas.tipos_fuente, filtro.tipos_fuente)
+    metodologias = _de_las_ofrecidas(ofrecidas.metodologias, filtro.metodologias)
+    niveles_aplicados = _de_las_ofrecidas(ofrecidas.niveles, filtro.niveles)
+    if documentos is None:
+        resumen = textos.resumen_de_filtros(
+            tipos_fuente=fuentes,
+            metodologias=metodologias,
+            niveles=niveles_aplicados,
             anios=filtro.anios,
             n=m.estudios.valor,
             total=m.total.valor,
-        ),
+        )
+    else:
+        resumen = textos.resumen_de_filtros_del_tablero(
+            tipos_fuente=fuentes,
+            metodologias=metodologias,
+            niveles=niveles_aplicados,
+            anios=filtro.anios,
+            n=m.estudios.valor,
+            total=m.total.valor,
+            documentos=documentos[0],
+            total_documentos=documentos[1],
+        )
+    return VistaFiltros(
+        titulo=textos.titulo_de_filtros(len(activos_ahora)),
+        numero_de_activos=len(activos_ahora),
+        resumen=resumen,
         tipo_fuente=_control_de_lista(
             CAMPO_TIPO_FUENTE,
             "filtros.control.tipo_fuente",
@@ -1069,8 +1124,8 @@ def vista_filtros(sesion: Sesion, m: conteo.Mapa) -> VistaFiltros:
         texto_e6=textos.fijo("filtros.e6"),
         boton_actualizar=textos.fijo("filtros.boton.actualizar"),
         boton_restablecer=textos.fijo("filtros.boton.restablecer"),
-        ruta_actualizar=RUTA_ACTUALIZAR,
-        ruta_restablecer=RUTA_RESTABLECER,
+        ruta_actualizar=RUTA_ACTUALIZAR if documentos is None else RUTA_TABLERO_ACTUALIZAR,
+        ruta_restablecer=RUTA_RESTABLECER if documentos is None else RUTA_TABLERO_RESTABLECER,
     )
 
 
@@ -1124,7 +1179,7 @@ def vista_mapa(
     hay_saturada = any(b.saturada for fila in filas for c in fila.celdas for b in c.burbujas)
     return VistaMapa(
         titulo=textos.fijo("mapa.titulo"),
-        cabecera=_cabecera_con_matriz(resultado),
+        cabecera=_cabecera_con_matriz(resultado, "mapa"),
         colofon=colofon_de(config, resultado),
         avisos=vista_avisos(resultado, con_pendientes=True),
         aviso_sin_estudios=textos.aviso_mapa_sin_estudios() if m.total.valor == 0 else None,
@@ -1321,31 +1376,389 @@ def vista_ficha(
 
 
 def vista_definicion(
-    sesion: Sesion, definiciones: Definiciones, eje: Eje, posicion: int
+    sesion: Sesion, definiciones: Definiciones, posicion: int
 ) -> VistaDefinicion | None:
-    """La definición del nombre de una fila o columna, por posición (FR-002-08, ADR-004 punto 4).
+    """La definición de una dimensión (columna), por posición (FR-002-08, ADR-004 punto 4).
 
-    `eje` es «fila» (la intervención en esa posición) o «columna» (la dimensión). El texto es el
-    del equipo, tal cual; si el archivo no existe o no define ese nombre, `disponible` es falso y la
-    plantilla escribe «Definición no disponible.». `None` si la posición o el eje no existen.
+    Solo consulta dimensiones (COR-034): el texto de un encabezado con el nombre de una
+    intervención nunca se muestra. El texto es el del equipo, tal cual; si el archivo no existe o
+    no define ese nombre, `disponible` es falso y la plantilla escribe «Definición no
+    disponible.». `None` si la posición no existe.
     """
-    esquema = sesion.resultado.esquema
-    if eje == EJE_FILA:
-        nombres = esquema.intervenciones
-    elif eje == EJE_COLUMNA:
-        nombres = esquema.dimensiones
-    else:
-        return None
+    nombres = sesion.resultado.esquema.dimensiones
     if not 0 <= posicion < len(nombres):
         return None
     nombre = nombres[posicion]
     texto = definiciones.de(nombre)
     return VistaDefinicion(
-        eje=eje,
+        eje=EJE_COLUMNA,
         posicion=posicion,
         nombre=nombre,
         titulo=nombre,
         texto=texto,
         disponible=texto is not None,
         no_disponible=textos.fijo("definicion.no_disponible"),
+    )
+
+
+# --------------------------------------------------------------------------------------------
+# El tablero: las cifras clave y la lista de N.º de una cifra (plan 003, historia 1)
+# --------------------------------------------------------------------------------------------
+
+RUTA_TABLERO: Final = "/tablero"
+RUTA_LISTA_CIFRA: Final = "/lista/cifra"
+RUTA_LISTA_CONCLUSION: Final = "/lista/conclusion"
+
+
+def ruta_lista_cifra(posicion: int) -> str:
+    """La ruta de la lista de una cifra clave, por POSICIÓN (nunca con texto de la matriz)."""
+    return f"{RUTA_LISTA_CIFRA}/{posicion}"
+
+
+def ruta_lista_conclusion(posicion: int) -> str:
+    """La ruta de la lista de una conclusión, por POSICIÓN: la posición k es la conclusión k + 1."""
+    return f"{RUTA_LISTA_CONCLUSION}/{posicion}"
+
+
+@dataclass(frozen=True, slots=True)
+class VistaCifra:
+    """Una cifra clave del tablero, ya escrita: lo que la plantilla muestra y adónde va el botón."""
+
+    numero: str
+    """Lo que se lee en grande: «27»."""
+    rotulo: str
+    """«documentos», «celdas con estudios, de 48»…"""
+    destino: str
+    """La ruta de su lista, por posición: «/lista/cifra/0»."""
+
+
+@dataclass(frozen=True, slots=True)
+class VistaElementoLista:
+    """Un renglón de la lista de una cifra: el N.º y la referencia tal cual."""
+
+    numero: str
+    """«N.º 7» (o «Fila 12» si la celda de N.º está vacía)."""
+    referencia: str | None
+    """La referencia de la matriz tal cual; `None` si la fila no la trae."""
+
+
+@dataclass(frozen=True, slots=True)
+class VistaLista:
+    """El margen V9 con la lista de N.º de una cifra (FR-003-04, NFR-000-02)."""
+
+    titulo: str
+    """«7 estudios empíricos registrados»."""
+    igualdad: str
+    """La frase entre la lista y la cifra."""
+    elementos: tuple[VistaElementoLista, ...]
+    """En el orden del archivo."""
+    vacia: str | None
+    """Solo con la lista sin elementos: «Ningún estudio en esta cifra.»."""
+
+
+@dataclass(frozen=True, slots=True)
+class VistaFilaTabla:
+    """Una fila de la tabla de una conclusión, ya escrita; con `vacia` no hay celdas."""
+
+    rotulo: str
+    celdas: tuple[str, ...]
+    vacia: str | None
+
+
+@dataclass(frozen=True, slots=True)
+class VistaTablaConclusion:
+    """La tabla de una conclusión (la 3 por ahora), ya escrita."""
+
+    leyenda: str
+    leyenda_oculta: bool
+    columnas: tuple[str, ...]
+    filas: tuple[VistaFilaTabla, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class VistaTextoCelda:
+    """Un texto de la conclusión 6: su rótulo, el texto tal cual y el rótulo del campo vacío."""
+
+    rotulo: str
+    """«Indicadores o categorías analíticas, N.º 7»."""
+    texto: str | None
+    """La celda de la matriz tal cual, sin recortar; `None` si el campo está vacío."""
+    vacio: str
+    """«sin diligenciar»; solo se dibuja si `texto` es `None` (NC-P003-4)."""
+
+
+@dataclass(frozen=True, slots=True)
+class VistaCeldaConclusion:
+    """Una celda con estudios de la conclusión 6: un desplegable con los textos de sus estudios."""
+
+    resumen: str
+    """La línea del resumen: «Acompañamiento técnico por Humano: 1 estudio (N.º 7)»."""
+    textos: tuple[VistaTextoCelda, ...]
+    abierta: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class VistaConclusion:
+    """Una conclusión del tablero, ya escrita (contrato en `tablero.html`, T-003-27)."""
+
+    id: str
+    """El ancla del título: «c1» a «c6»."""
+    caso: str
+    """Uno de los cuatro casos de M09; solo sirve como clase de estilo."""
+    titulo: str
+    parrafos: tuple[str, ...]
+    cruces_titulo: str | None
+    cruces: tuple[str, ...]
+    tablas: tuple[VistaTablaConclusion, ...]
+    notas_de_lectura: tuple[str, ...]
+    nota: str | None
+    destino: str | None
+    """La ruta de su lista, por posición («/lista/conclusion/0»); `None` si no hay nota."""
+    celdas: tuple[VistaCeldaConclusion, ...] = ()
+    """Conclusión 6: una por celda con estudios; vacía en las demás."""
+
+
+@dataclass(frozen=True, slots=True)
+class VistaTablero:
+    """El tablero V8: cifras clave y conclusiones (contrato en `tablero.html`)."""
+
+    titulo: str
+    cabecera: VistaCabecera
+    colofon: VistaColofon
+    avisos: VistaAvisos
+    titulo_cifras: str
+    cifras: tuple[VistaCifra, ...]
+    aclaraciones: tuple[str, ...]
+    titulo_conclusiones: str
+    conclusiones: tuple[VistaConclusion, ...]
+    margen: VistaLista | None
+    filtros: VistaFiltros
+    """El mismo bloque «Filtros y leyenda» del mapa (`_filtros.html`), con las rutas del tablero y
+    el resumen con «n de N» de estudios del mapa y de documentos (FR-003-13, FR-003-14)."""
+    con_filtros: bool
+    """Verdadero si algún control está activo (clase `resumen-filtros--activo`)."""
+    muestra_vacio: str
+    """La muestra del cajón vacío de la leyenda; con filtros, «con los filtros activos»."""
+    nota_tamano: str | None
+    """La nota de burbujas saturadas del mapa; el tablero no dibuja burbujas: siempre `None`."""
+    aviso_filtros_sin_estudios: str | None
+    """«Ningún estudio del mapa cumple los filtros activos…» cuando el filtro deja el mapa en 0."""
+    titulo_mapa: str = ""
+    """El h2 de la sección del mapa («Mapa»)."""
+    mapa: "VistaMapa | None" = None
+    """La vista del mapa de `vista_mapa`, con el mismo filtro de la sesión y sin recalcular su
+    cajonera; la plantilla solo dibuja su cajonera (sin «Descargar»). `None`: sin sección."""
+
+
+def _conteos_de_las_cifras(cifras: CifrasClave) -> tuple[tuple[str, int, Conteo], ...]:
+    """(cifra, número que se muestra, lista de N.º), en el orden de `textos.CIFRAS_DEL_TABLERO`."""
+    return (
+        ("documentos", cifras.documentos.n.valor, cifras.documentos.n),
+        ("empiricos", cifras.empiricos.n.valor, cifras.empiricos.n),
+        ("mapa", cifras.mapa.n.valor, cifras.mapa.n),
+        ("con", cifras.celdas_con_estudios.n, cifras.celdas_con_estudios.estudios),
+        ("sin", cifras.celdas_sin_estudios.n, cifras.celdas_sin_estudios.estudios),
+        ("pendientes", cifras.pendientes.n.valor, cifras.pendientes.n),
+    )
+
+
+def _totales_de_las_cifras(cifras: CifrasClave) -> dict[str, int]:
+    """$N$ de las cifras de documentos y de estudios, por nombre de cifra (FR-003-14)."""
+    return {
+        "documentos": cifras.documentos.total.valor,
+        "empiricos": cifras.empiricos.total.valor,
+        "mapa": cifras.mapa.total.valor,
+        "pendientes": cifras.pendientes.total.valor,
+    }
+
+
+def _cifra_de(k: int, nombre: str, n: int, cifras: CifrasClave, *, con_filtros: bool) -> VistaCifra:
+    """Una cifra del tablero: con filtro activo, «n de N» y su rótulo en plural (FR-003-14).
+
+    Las cifras de celdas llevan su total en el rótulo («de 48»), de modo que su número no cambia.
+    """
+    total_celdas = cifras.total_celdas
+    total = _totales_de_las_cifras(cifras).get(nombre)
+    if total is None:  # cifra de celdas
+        return VistaCifra(
+            str(n),
+            textos.rotulo_de_cifra(nombre, n, total_celdas, filtro_activo=con_filtros),
+            ruta_lista_cifra(k),
+        )
+    return VistaCifra(
+        textos.numero_de_cifra(n, total, filtro_activo=con_filtros),
+        textos.rotulo_de_cifra(nombre, total if con_filtros else n, total_celdas),
+        ruta_lista_cifra(k),
+    )
+
+
+def _aclaraciones(cifras: CifrasClave) -> tuple[str, ...]:
+    """Las aclaraciones bajo las cifras clave, en orden; la primera exige celdas."""
+    distintos = textos.aclaracion_estudios_distintos(
+        cifras.celdas_con_estudios.n, cifras.estudios_distintos.filas
+    )
+    return (*((distintos,) if distintos else ()), textos.aclaracion_lo_que_el_mapa_no_dice())
+
+
+def _texto_de(
+    c: Conclusion, resultado: ResultadoLectura, total_celdas: int, filtro: Filtro
+) -> textos.TextoConclusion:
+    return textos.conclusion(
+        c,
+        bool(activos(filtro)),
+        fecha_lectura=resultado.identificacion.fecha_lectura,
+        total_cruces=total_celdas,
+    )
+
+
+def _vistas_de_conclusiones(
+    resultado: ResultadoLectura, total_celdas: int, filtro: Filtro
+) -> tuple[VistaConclusion, ...]:
+    """Las conclusiones del tablero con el filtro aplicado, escritas por M10 sin cálculo aquí."""
+    vistas = []
+    for k, c in enumerate(conclusiones(resultado.esquema, resultado.corpus, filtro)):
+        t = _texto_de(c, resultado, total_celdas, filtro)
+        tablas = tuple(
+            VistaTablaConclusion(
+                tabla.leyenda,
+                tabla.leyenda_oculta,
+                tabla.columnas,
+                tuple(VistaFilaTabla(f.rotulo, f.celdas, f.vacia) for f in tabla.filas),
+            )
+            for tabla in ((t.tabla,) if t.tabla is not None else t.tablas)
+        )
+        celdas = tuple(
+            VistaCeldaConclusion(
+                celda.resumen,
+                tuple(VistaTextoCelda(x.rotulo, x.texto, x.vacio) for x in celda.textos),
+            )
+            for celda in t.celdas
+        )
+        vistas.append(
+            VistaConclusion(
+                id=f"c{c.numero}",
+                caso=c.caso,
+                titulo=t.titulo,
+                parrafos=t.parrafos,
+                cruces_titulo=t.cruces_titulo,
+                cruces=t.cruces,
+                tablas=tablas,
+                notas_de_lectura=t.notas_de_lectura,
+                nota=t.nota,
+                destino=ruta_lista_conclusion(k) if t.nota else None,
+                celdas=celdas,
+            )
+        )
+    return tuple(vistas)
+
+
+def vista_tablero(
+    sesion: Sesion,
+    config: ConfiguracionColofon,
+    politica: PoliticaPorcentajes | None = None,
+) -> VistaTablero:
+    """El tablero de la sesión: cifras clave y conclusiones con el filtro aplicado (FR-003-01).
+
+    Cada cifra es un botón hacia su lista por posición. Los avisos de lectura no llevan la frase de
+    los estudios pendientes: esa es la sexta cifra. `aclaraciones` trae, en este orden, que un
+    estudio puede ocupar varias celdas (con los estudios distintos que calcula M09) y que el mapa
+    no dice qué ayuda funciona (FR-003-18, FR-003-19).
+
+    Con filtro activo, cada cifra muestra «n de N» y las cifras, las conclusiones y las listas se
+    recalculan con el filtro de la sesión (FR-003-14). `filtros` es el bloque V7 del mapa con las
+    rutas del tablero y el resumen con «n de N» de estudios y de documentos (FR-003-13).
+
+    `politica` es la política de porcentajes de M22 (FR-003-17, NFR-000-07). Llega hasta
+    aquí, pero ninguna vista de esta versión la consulta: el tablero muestra conteos y nunca
+    porcentajes, esté el interruptor como esté.
+    """
+    del politica
+    resultado = sesion.resultado
+    filtro = sesion.filtro
+    con_filtros = bool(activos(filtro))
+    cifras = cifras_clave(resultado.esquema, resultado.corpus, filtro)
+    m = conteo.mapa(resultado.esquema, resultado.corpus, filtro)
+    filtros = vista_filtros(sesion, m, (cifras.documentos.n.valor, cifras.documentos.total.valor))
+    return VistaTablero(
+        titulo=textos.fijo("tablero.titulo"),
+        cabecera=_cabecera_con_matriz(resultado, "tablero"),
+        colofon=colofon_de(config, resultado),
+        avisos=vista_avisos(resultado),
+        titulo_cifras=textos.fijo("tablero.cifras.titulo"),
+        cifras=tuple(
+            _cifra_de(k, nombre, n, cifras, con_filtros=con_filtros)
+            for k, (nombre, n, _) in enumerate(_conteos_de_las_cifras(cifras))
+        ),
+        aclaraciones=_aclaraciones(cifras),
+        titulo_conclusiones=textos.fijo("tablero.conclusiones.titulo"),
+        conclusiones=_vistas_de_conclusiones(resultado, cifras.total_celdas, filtro),
+        margen=None,
+        filtros=filtros,
+        con_filtros=con_filtros,
+        muestra_vacio=textos.muestra_cajon_vacio(con_filtros),
+        nota_tamano=None,
+        aviso_filtros_sin_estudios=(
+            textos.aviso_filtros_sin_estudios()
+            if con_filtros and m.total.valor > 0 and m.estudios.valor == 0
+            else None
+        ),
+        titulo_mapa=textos.fijo("tablero.mapa.titulo"),
+        mapa=vista_mapa(sesion, config),
+    )
+
+
+def vista_lista(sesion: Sesion, cifra: int) -> VistaLista | None:
+    """La lista de N.º de la cifra en esa posición, con su referencia (FR-003-04, NFR-000-02).
+
+    `None` si la posición no existe. Los N.º van en el orden del archivo.
+    """
+    resultado = sesion.resultado
+    cifras = cifras_clave(resultado.esquema, resultado.corpus, sesion.filtro)
+    conteos = _conteos_de_las_cifras(cifras)
+    if not 0 <= cifra < len(conteos):
+        return None
+    nombre, n, lista = conteos[cifra]
+    con_filtros = bool(activos(sesion.filtro))
+    por_el_filtro = con_filtros and cifras.mapa.total.valor > 0
+    por_ref = {d.ref: d for d in resultado.corpus.documentos}
+    elementos = tuple(
+        VistaElementoLista(textos.titulo_de_ficha(ref), por_ref[ref].textos.get(Rol.REFERENCIA))
+        for ref in lista.filas
+    )
+    return VistaLista(
+        titulo=textos.titulo_de_lista_de_cifra(
+            nombre, n, cifras.total_celdas, filtro_activo=con_filtros
+        ),
+        igualdad=textos.igualdad_de_lista(nombre, lista.valor, filtro_activo=por_el_filtro),
+        elementos=elementos,
+        vacia=None if elementos else textos.lista_vacia(nombre, filtro_activo=por_el_filtro),
+    )
+
+
+def vista_lista_conclusion(sesion: Sesion, k: int) -> VistaLista | None:
+    """La lista de N.º de la conclusión en esa posición, con su referencia (FR-003-04).
+
+    La posición k es la conclusión k + 1. `None` si la posición no existe. La lista trae los
+    estudios que sostienen la conclusión (con casos) o los que se revisaron; en las conclusiones
+    1, 2 y 6 la frase entre la lista y el número aclara que el número cuenta cruces (COR-032).
+    """
+    resultado = sesion.resultado
+    filtro = sesion.filtro
+    todas = conclusiones(resultado.esquema, resultado.corpus, filtro)
+    if not 0 <= k < len(todas):
+        return None
+    c = todas[k]
+    total = cifras_clave(resultado.esquema, resultado.corpus, filtro).total_celdas
+    t = _texto_de(c, resultado, total, filtro)
+    lista = c.sosten if c.caso == "con_casos" else c.revisados
+    por_ref = {d.ref: d for d in resultado.corpus.documentos}
+    elementos = tuple(
+        VistaElementoLista(textos.titulo_de_ficha(ref), por_ref[ref].textos.get(Rol.REFERENCIA))
+        for ref in lista.filas
+    )
+    return VistaLista(
+        titulo=t.titulo_lista,
+        igualdad=t.frase_lista,
+        elementos=elementos,
+        vacia=None if elementos else t.lista_vacia,
     )

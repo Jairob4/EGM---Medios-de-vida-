@@ -13,7 +13,7 @@ Documento interno, para Jairo y los subagentes. No es texto de interfaz. No cont
 El spec 002 pide el mapa de evidencias y brechas: intervenciones en filas y dimensiones en columnas, en el orden del
 archivo; en cada cajón, una burbuja por nivel de evidencia con área proporcional al número de estudios
 ($r \propto \sqrt{n}$, con un tope del 35 % del lado menor del cajón) y el número escrito; el detalle trazable de cada cajón hasta sus N.º y la ficha de cada estudio;
-las definiciones de filas y columnas; cuatro filtros que se aplican solo con «Actualizar vista» y se quitan de
+las definiciones de las dimensiones; cuatro filtros que se aplican solo con «Actualizar vista» y se quitan de
 inmediato con «Restablecer», con estado compartido con el tablero; y la exportación del mapa visible.
 
 Enfoque, tomado de la arquitectura y los ADR: el cálculo vive en el núcleo (`egm.filtros` M06, que este plan crea;
@@ -64,7 +64,7 @@ filtros y leyenda, tres descargas.
 | FR-002-05 | Estudios de la celda con N.º, referencia, año y nivel | US-002-2 | US-002-2.1, SC-002-02 | M07, M17, M18 |
 | FR-002-06 | Enlace si la referencia contiene DOI o URL | US-002-2 | US-002-2.2 | M17 |
 | FR-002-07 | Textos del estudio tal cual | US-002-2 | US-002-2.4 | M05 (usa), M17, M18 |
-| FR-002-08 | Definición del equipo o «definición no disponible» | US-002-3 | US-002-3.1, 3.2, 3.3 | M12, M22, M17, M18 |
+| FR-002-08 | Definición de una dimensión o «definición no disponible» | US-002-3 | US-002-3.1, 3.2, 3.3, 3.4 | M12, M22, M17, M18 |
 | FR-002-09 | Cuatro filtros; valores de la lista o, sin lista, los presentes | US-002-4 | US-002-4.1, 4.9 | M06, M17 |
 | FR-002-10 | Año por rango, extremos incluidos | US-002-4 | US-002-4.4 | M06 |
 | FR-002-11 | Conjunción; varios valores por filtro | US-002-4 | US-002-4.3, 4.8 | M06 |
@@ -200,7 +200,7 @@ carga y sesión (ver «Dependencias con otros planes»).
   | FX-14 `002_referencias.xlsx` | Referencias con DOI, con URL y sin ninguno; textos de país y población, dimensiones evaluadas, indicadores, hallazgos, vacío, limitaciones y aporte con marcadores, saltos de línea y caracteres que exigen escape | US-002-2.1, 2.2, 2.4 |
   | FX-15 `002_dos_intervenciones.xlsx` | Un estudio con intervención principal y secundaria distintas | caso borde «estudio con dos intervenciones» |
   | FX-16 `002_nivel_nuevo.xlsx` | Un quinto nivel agregado a la lista | caso borde «nivel nuevo», NFR-000-06 |
-  | FX-17 `002_definiciones.txt` | Archivo de definiciones sintético en el formato de ADR-004, punto 4, con una intervención y una dimensión definidas y otras sin definición | US-002-3.1, 3.2 |
+  | FX-17 `002_definiciones.txt` | Archivo de definiciones sintético en el formato de ADR-004, punto 4, con una intervención y una dimensión definidas y otras sin definición; la intervención definida sirve para comprobar que no se muestra (US-002-3.4, COR-034) | US-002-3.1, 3.2, 3.4 |
   | FX-18 `002_burbujas_grandes.xlsx` | Una celda con 1 000 estudios de evaluación de impacto y 12 de estudio de caso, otra con 1 y otra con 5 | FR-002-02 (tope del radio), NFR-000-05 |
   | FX-19 `002_definiciones_7x9.txt` | Archivo de definiciones sintético en el formato de ADR-004, punto 4, que define una intervención y una dimensión de FX-03, marcadas como texto sintético, y deja sin definir las otras 6 intervenciones y 8 dimensiones. Nombre fijado por el implementador al generarlo (COR-023). | US-002-3.2 |
 
@@ -264,7 +264,7 @@ lectura, navegable con teclado.
 | P-002-08 | unit | US-002-1.7, FR-002-01 | FX-04 | Filas en el orden de la lista de intervenciones y columnas en el orden de la matriz, no alfabético |
 | P-002-09 | integración | US-002-1.5, FR-002-17 | fixture «no verificable» del plan 001 (US-001-3) | La página del mapa muestra el aviso «no verificable» en lenguaje llano, antes de la cajonera |
 | P-002-10 | integración | US-002-1.6, FR-002-17 | fixture «difiere» del plan 001 (US-001-3) | La página nombra solo las tablas de `Verificacion.verificadas` que difieren, con su explicación conocida; ningún número de tabla fuera de esa lista aparece en la página |
-| P-002-11 | integración | caso borde «ningún estudio en el mapa», NFR-000-08 | FX-05 | Todas las filas y columnas, cada cajón con «ningún estudio registrado» y el aviso de que aún no hay estudios codificados (estado E5) |
+| P-002-11 | integración | caso borde «ningún estudio en el mapa», NFR-000-08 | FX-05 | Todas las filas y columnas, cada cajón con «ningún estudio registrado» y el aviso de que aún no hay estudios registrados (estado E5; decisión de Jairo, 1-dic-2026) |
 | P-002-12 | unit | caso borde «estudio con dos intervenciones» | FX-15 | El estudio aparece en ambas filas; el número de estudios del mapa es 1, no la suma de celdas |
 | P-002-13 | unit | caso borde «nivel nuevo», NFR-000-06 | FX-16 | El quinto nivel aparece en la leyenda con la primera clase derivada, sin cambios de código; con dos niveles nuevos (matriz sintética escrita en la prueba con M23), cada uno tiene su clase derivada, son distintas, y el SVG exportado usa las mismas clases y tramas |
 | P-002-14 | propiedades | SC-002-01, SC-000-02 | estrategias de T-002-03 | En el 100 % de las celdas del modelo de vista, el número escrito es igual a $S(i,j)$ recalculado en la prueba desde la fórmula del contrato y a la longitud de su lista de N.º |
@@ -434,10 +434,10 @@ el mismo filtro.
 
 ## Fase 6: Historia 3 — Consultar definiciones (prioridad: P3)
 
-**Objetivo**: al seleccionar el nombre de una fila o columna, el margen muestra la definición del equipo o
-«definición no disponible».
+**Objetivo**: al seleccionar el nombre de una columna, el margen muestra la definición del equipo o
+«definición no disponible»; los nombres de las filas no ofrecen definición (COR-034).
 
-**Prueba independiente**: seleccionar cada encabezado con y sin archivo de definiciones.
+**Prueba independiente**: seleccionar cada encabezado de columna con y sin archivo de definiciones.
 
 ### Pruebas de la historia 3 (se escriben primero y deben fallar)
 
@@ -445,8 +445,8 @@ el mismo filtro.
 |---|---|---|---|---|
 | P-002-49 | unit | US-002-3.1, FR-002-08 | FX-17 | La definición de una intervención y la de una dimensión se devuelven tal cual; el nombre se empareja tras quitar espacios en los extremos (ADR-004, punto 4) |
 | P-002-50 | unit | US-002-3.2, FR-002-08 | FX-19 y FX-03 | Las dos categorías definidas devuelven su texto, las demás «no disponible», y el mapa de 7 × 9 se dibuja completo (63 celdas) |
-| P-002-51 | integración | US-002-3.3, FR-002-08 | sin archivo de definiciones | Todo encabezado muestra «definición no disponible» y el mapa sigue funcionando; la configuración sin ruta de definiciones no falla |
-| P-002-52 | integración | US-002-3.1, FR-002-08 | FX-17 | Seleccionar el nombre de una fila muestra en el margen su texto, sin alteraciones |
+| P-002-51 | integración | US-002-3.3, FR-002-08 | sin archivo de definiciones | Todo nombre de columna muestra «definición no disponible» y el mapa sigue funcionando; los nombres de fila no ofrecen definición; la configuración sin ruta de definiciones no falla |
+| P-002-52 | integración | US-002-3.1, 3.4, FR-002-08 | FX-17 | Seleccionar el nombre de una columna muestra su texto sin alteraciones; la intervención definida en FX-17 no se muestra y su ruta responde 404 |
 
 - [x] T-002-33 [P] [US-002-3] [IMP] Escribir P-002-49 y P-002-50 en `tests/unit/test_definiciones.py`, y P-002-51 y P-002-52 en
   `tests/integracion/test_definiciones.py`.

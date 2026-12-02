@@ -19,13 +19,13 @@
  *   Ctrl+Inicio / Ctrl+Fin   al primer cajón de la primera fila y al último de la última fila
  *   Intro / Espacio   los activa el propio botón (evento «click»): eligen el cajón
  *
- * Los nombres de filas y columnas son botones que abren su definición en el margen (T-002-37). No
- * están en el orden de Tab (tabindex="-1"): la cajonera conserva un solo punto de entrada (P-002-17).
- * Se llega a ellos desde un cajón con Ctrl+flecha arriba (el nombre de su columna) y Ctrl+flecha
- * izquierda (el de su fila). Ya en ellos:
- *   nombre de columna   flecha izquierda/derecha entre columnas; flecha abajo, al primer cajón de la columna
- *   nombre de fila      flecha arriba/abajo entre filas; flecha derecha, al primer cajón de la fila
- *   Esc                 vuelve al cajón que es el punto de entrada
+ * Los nombres de las columnas (dimensiones) son botones que abren su definición en el margen
+ * (T-002-37; COR-034). Los nombres de las filas (intervenciones) son texto, sin definición. Los botones
+ * no están en el orden de Tab (tabindex="-1"): la cajonera conserva un solo punto de entrada (P-002-17).
+ * Se llega a ellos desde un cajón con Ctrl+flecha arriba (el nombre de su columna). Ya en ellos:
+ *   flecha izquierda/derecha   entre columnas
+ *   flecha abajo               al primer cajón de la columna
+ *   Esc                        vuelve al cajón que es el punto de entrada
  *   Intro / Espacio     los activa el propio botón (htmx pide la definición)
  * Las flechas sin Ctrl siguen recorriendo solo los cajones.
  *
@@ -92,14 +92,14 @@
     }
   }
 
-  /** Los nombres de una cajonera de un mismo eje («fila» o «columna»), en el orden de la matriz. */
-  function encabezados(cajonera, eje) {
-    return Array.from(cajonera.querySelectorAll(ENCABEZADO + '[data-egm-eje="' + eje + '"]'));
+  /** Los nombres de las columnas de una cajonera, en el orden de la matriz. */
+  function encabezados(cajonera) {
+    return Array.from(cajonera.querySelectorAll(ENCABEZADO));
   }
 
-  /** El nombre de la posición `k` del eje, o null. */
-  function encabezadoEn(cajonera, eje, k) {
-    return encabezados(cajonera, eje)[k] || null;
+  /** El nombre de la columna `k`, o null. */
+  function encabezadoEn(cajonera, k) {
+    return encabezados(cajonera)[k] || null;
   }
 
   /** El cajón de la posición (i, j) de la cajonera, o null. */
@@ -109,34 +109,25 @@
     );
   }
 
-  /** Con Ctrl+flecha arriba o izquierda en un cajón: el nombre de su columna o de su fila. */
+  /** Con Ctrl+flecha arriba en un cajón: el nombre de su columna. */
   function encabezadoDeCajon(cajonera, cajon, evento) {
-    if (!evento.ctrlKey) {
-      return null;
-    }
-    if (evento.key === 'ArrowUp') {
-      return encabezadoEn(cajonera, 'columna', Number(cajon.getAttribute('data-egm-columna')));
-    }
-    if (evento.key === 'ArrowLeft') {
-      return encabezadoEn(cajonera, 'fila', Number(cajon.getAttribute('data-egm-fila')));
+    if (evento.ctrlKey && evento.key === 'ArrowUp') {
+      return encabezadoEn(cajonera, Number(cajon.getAttribute('data-egm-columna')));
     }
     return null;
   }
 
-  /** A dónde lleva la tecla desde un nombre de fila o columna, o null si no es una tecla suya. */
+  /** A dónde lleva la tecla desde el nombre de una columna, o null si no es una tecla suya. */
   function destinoDeEncabezado(cajonera, encabezado, evento) {
-    const eje = encabezado.getAttribute('data-egm-eje');
     const k = Number(encabezado.getAttribute('data-egm-posicion'));
-    const mismos = encabezados(cajonera, eje);
-    const antes = eje === 'columna' ? 'ArrowLeft' : 'ArrowUp';
-    const despues = eje === 'columna' ? 'ArrowRight' : 'ArrowDown';
+    const mismos = encabezados(cajonera);
     switch (evento.key) {
-      case antes:
+      case 'ArrowLeft':
         return mismos[Math.max(k - 1, 0)];
-      case despues:
+      case 'ArrowRight':
         return mismos[Math.min(k + 1, mismos.length - 1)];
-      case eje === 'columna' ? 'ArrowDown' : 'ArrowRight':
-        return eje === 'columna' ? cajonEn(cajonera, 0, k) : cajonEn(cajonera, k, 0);
+      case 'ArrowDown':
+        return cajonEn(cajonera, 0, k);
       case 'Escape':
         return cajonera.querySelector(CAJON + '[tabindex="0"]');
       default:

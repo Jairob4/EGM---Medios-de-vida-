@@ -171,7 +171,7 @@ los estudios.
 
 ### User Story 3 - Consultar definiciones (Priority: P3)
 
-Al seleccionar el nombre de una fila o columna, la persona ve qué significa.
+Al seleccionar el nombre de una dimensión (columna), la persona ve qué significa. Las intervenciones (filas) no llevan definición, porque su lista puede crecer.
 
 **Why this priority**: ayuda a leer el mapa, pero el mapa funciona sin ella.
 
@@ -180,19 +180,24 @@ Al seleccionar el nombre de una fila o columna, la persona ve qué significa.
 **Acceptance Scenarios**:
 
 1. **Scenario**: US-002-3.1 Definición disponible
-   - **Given** una fila o columna con definición suministrada por el equipo
+   - **Given** una columna con definición en el archivo de definiciones
    - **When** la persona selecciona su nombre
    - **Then** ve ese texto, sin alteraciones
 
 2. **Scenario**: US-002-3.2 Categoría sin definición
-   - **Given** una categoría nueva de la matriz sin definición suministrada
+   - **Given** una dimensión nueva de la matriz sin definición en el archivo
    - **When** la persona selecciona su nombre
    - **Then** ve «definición no disponible», y el mapa sigue funcionando
 
 3. **Scenario**: US-002-3.3 Sin archivo de definiciones
    - **Given** ningún archivo de definiciones suministrado
-   - **When** la persona selecciona el nombre de cualquier fila o columna
+   - **When** la persona selecciona el nombre de cualquier columna
    - **Then** ve «definición no disponible», y el mapa sigue funcionando
+
+4. **Scenario**: US-002-3.4 Intervención con texto en el archivo
+   - **Given** un archivo de definiciones que trae un encabezado con el nombre de una intervención
+   - **When** la persona ve el mapa
+   - **Then** el nombre de esa fila no es un control y ese texto no aparece en ninguna vista
 
 ---
 
@@ -219,7 +224,7 @@ La persona descarga el mapa para llevarlo a un documento o presentación.
 ### Edge Cases
 
 - ¿Qué pasa si un estudio tiene vacío el campo que se filtra? No cumple ningún valor de ese filtro y no aparece mientras el filtro esté activo; «n de N» lo refleja. En el nivel de evidencia rige la excepción de «Sin nivel» (FR-002-12).
-- ¿Qué pasa si no hay ningún estudio en el mapa? Se muestran todas las filas y columnas con el rótulo de celda en 0 y una advertencia de que aún no hay estudios codificados.
+- ¿Qué pasa si no hay ningún estudio en el mapa? Se muestran todas las filas y columnas con el rótulo de celda en 0 y una advertencia de que aún no hay estudios registrados. [Fuente: decisión de Jairo, 1-dic-2026]
 - ¿Qué pasa si los filtros dejan el mapa sin estudios? Se muestra «0 de N» y el rótulo con filtros activos en todas las celdas.
 - ¿Qué pasa si un nivel de evidencia nuevo se agrega a la lista? Aparece en la leyenda y en el filtro con su propia muestra (relleno y borde), distinta de la de los demás niveles; si se agregan más niveles nuevos que muestras derivadas tiene el diseño, las muestras se repiten en el mismo orden y el nivel se distingue por su nombre en la leyenda, por el número escrito y por la etiqueta de cada celda.
 - ¿Qué pasa si un estudio del mapa no tiene nivel de evidencia, o tiene un nivel que empieza por «No aplica» o que no está en la lista? Un estudio con un nivel que empieza por «No aplica», o que no está en la lista, se trata como «Sin nivel»: se cuenta y se muestra así, sin asignarle ningún nivel. La leyenda agrega la entrada «Sin nivel», y el estudio solo sale al ocultarla (FR-002-12). Es provisional.
@@ -239,7 +244,7 @@ La persona descarga el mapa para llevarlo a un documento o presentación.
 - **FR-002-05**: Al seleccionar una celda, la herramienta MUST mostrar sus estudios con N.º, referencia, año y nivel de evidencia. [Fuente: doc. general §4.2; doc. técnico §4.1]
 - **FR-002-06**: La herramienta MUST ofrecer un enlace cuando la referencia contenga un DOI o una URL. [Fuente: doc. técnico §4.1]
 - **FR-002-07**: El detalle de un estudio MUST mostrar tal cual sus textos de país y población, dimensiones evaluadas, indicadores, hallazgos, vacío, limitaciones y aporte. [Fuente: doc. técnico §4.1 RF4]
-- **FR-002-08**: Al seleccionar el nombre de una fila o columna, la herramienta MUST mostrar su definición con el texto que indique el equipo, y si no existe, MUST indicar que no está disponible. Las definiciones salen de un archivo de texto aparte; mientras no exista, se indica «definición no disponible». [Fuente: doc. general §3; decisión de Jairo, 2-nov-2026]
+- **FR-002-08**: Al seleccionar el nombre de una columna (dimensión), la herramienta MUST mostrar su definición, tal cual, desde un archivo de texto aparte, y si no existe, MUST indicar «definición no disponible». Los nombres de las filas (intervenciones) MUST NOT ofrecer definición, aunque el archivo traiga un texto con ese nombre. [Fuente: doc. general §3; decisión de Jairo, 2-nov-2026; decisión de Jairo, 1-dic-2026]
 - **FR-002-09**: El mapa MUST poder filtrarse por tipo de fuente, metodología, nivel de evidencia y año, tomando los valores de las listas del archivo o, sin lista, los valores presentes. [Fuente: doc. general §4.3; decisión de Jairo, 2-nov-2026]
 - **FR-002-10**: El filtro de año MUST ser por rango, desde y hasta, con ambos extremos incluidos. [Fuente: decisión de Jairo, 1-nov-2026]
 - **FR-002-11**: Varios filtros MUST combinarse por conjunción, y los filtros de tipo de fuente, metodología y nivel de evidencia MUST admitir más de un valor. [Fuente: doc. técnico §4.1 RF2; decisión de Jairo, 2-nov-2026]
@@ -258,7 +263,7 @@ La persona descarga el mapa para llevarlo a un documento o presentación.
 - **Estudio empírico**: estudio del mapa, con sus datos y textos para el detalle.
 - **Nivel de evidencia**: categoría de la leyenda, con su muestra y su estado visible u oculto.
 - **Filtro**: selección de valores o rango de años activa, compartida con el tablero.
-- **Definición**: texto de una intervención o dimensión, tomado de un archivo de texto aparte.
+- **Definición**: texto de una dimensión, tomado de un archivo de texto aparte.
 
 ## Success Criteria *(mandatory)*
 

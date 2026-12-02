@@ -1,13 +1,13 @@
 {#-
-  V6 La definición de una fila o columna, en el margen. M18, T-002-37. Cubre: US-002-3.1 a 3.3; FR-002-08;
+  V6 La definición de una dimensión (columna), en el margen. M18, T-002-37, T-003-98. Cubre: US-002-3.1 a 3.4; FR-002-08;
   NFR-000-04, NFR-000-13; flujos.md F-002-3; boceto docs/interfaz/bocetos/mapa.html.
 
-  Fragmento de GET /definicion/<fila|columna>/<posición>: htmx lo coloca dentro de <aside id="margen"> cuando se activa el
-  nombre de una fila o columna (botón .encabezado de _cajonera.html).
+  Fragmento de GET /definicion/columna/<posición>: htmx lo coloca dentro de <aside id="margen"> cuando se activa el
+  nombre de una columna (botón .encabezado de _cajonera.html). Las filas (intervenciones) no tienen definición (COR-034).
 
   Campos del contexto:
     vista : VistaDefinicion   ver app/presentacion.py. El texto del equipo va TAL CUAL (lo escapa Jinja2; nunca |safe).
-                              Sin archivo de definiciones, o sin ese nombre en él, `vista.disponible` es falso y se
+                              Sin archivo de definiciones, o sin esa dimensión en él, `vista.disponible` es falso y se
                               escribe `vista.no_disponible` («Definición no disponible.») con el mismo aspecto sereno
                               del texto: no es un error ni una alarma.
 

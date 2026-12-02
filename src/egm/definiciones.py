@@ -1,14 +1,17 @@
-"""M12 `egm.definiciones`: las definiciones de filas y columnas del mapa (arquitectura §6.1, M12).
+"""M12 `egm.definiciones`: las definiciones del archivo del equipo (arquitectura §6.1, M12).
 
 Lee el TEXTO de un archivo aparte que suministra el equipo (ADR-004, punto 4; FR-002-08) y devuelve
-la definición de una intervención o de una dimensión tal cual, o `None` si no la hay. No abre
+la definición de un nombre tal cual, o `None` si no la hay. Es genérico: lee cualquier encabezado
+y no distingue ejes; qué nombres se consultan lo decide M17, que solo pregunta por dimensiones
+(columnas), de modo que el texto de un encabezado con el nombre de una intervención nunca se
+muestra (COR-034). No abre
 archivos: recibe el texto ya leído (la capa web lo lee al arrancar, `app.configuracion`, M22), de
 modo que el núcleo sigue sin E/S. Sin archivo, o sin un nombre en él, la respuesta es `None` y
 quien dibuja muestra «definición no disponible»; nada falla.
 
 Formato del archivo (NC-P002-3, decisión de Jairo del 22-nov-2026), en UTF-8::
 
-    # Nombre exacto de la intervención o de la dimensión
+    # Nombre exacto de la dimensión
     Texto de la definición, en las líneas que haga falta.
 
     # Otro nombre

@@ -1,0 +1,4 @@
+# Configuración local de la herramienta (app/configuracion.py, M22). Todo es opcional.
+# Las definiciones de las dimensiones (columnas) salen de este archivo de texto; la ruta es
+# relativa a la carpeta de este archivo.
+definiciones = "data/definiciones.txt"

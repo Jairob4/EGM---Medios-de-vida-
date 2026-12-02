@@ -271,6 +271,7 @@ def test_p_002_47_una_posicion_que_no_es_un_numero_no_abre_nada_ni_repite_el_tex
         "/estudio/3",
         "/estudio/99999999999",
         "/definicion/fila/Intervención%20A",
+        "/definicion/fila/0",  # las intervenciones no llevan definición (COR-034)
         "/definicion/fila/99",
         "/definicion/columna/99",
         "/definicion/otra/0",
@@ -285,7 +286,7 @@ def test_p_002_47_las_rutas_del_margen_solo_responden_a_get() -> None:
     """Las consultas del margen no cambian nada: un POST a ellas no está permitido."""
     _, cliente, ficha = margen.abrir(FX14)
 
-    for ruta in ("/cajon/0/0", "/estudio/0", "/definicion/fila/0", "/definicion/columna/0"):
+    for ruta in ("/cajon/0/0", "/estudio/0", "/definicion/columna/0"):
         respuesta = cliente.post(ruta, headers={web.CAB_SESION: ficha})
         assert respuesta.status_code == 405, ruta
 
@@ -299,7 +300,7 @@ def test_sin_sesion_las_rutas_del_margen_llevan_a_la_carga_sin_cifras() -> None:
     app = margen.app_con_volcado()
     cliente = web.cliente_de(app)
 
-    for ruta in ("/cajon/0/0", "/estudio/0", "/definicion/fila/0"):
+    for ruta in ("/cajon/0/0", "/estudio/0", "/definicion/columna/0"):
         respuesta = cliente.get(ruta)
         assert respuesta.status_code == 200, ruta
         assert not web.hay_resultados(web.texto_visible(respuesta.text)), ruta
@@ -309,7 +310,7 @@ def test_sin_sesion_las_rutas_del_margen_llevan_a_la_carga_sin_cifras() -> None:
 def test_p_002_48_abrir_cajon_ficha_o_definicion_cuenta_como_actividad_de_la_sesion() -> None:
     """P-002-48 (parte del servidor) · US-001-5.6, NFR-000-17: a los 44 min, cada petición del
     margen reinicia la cuenta y la sesión no termina a los 45."""
-    rutas = ("/cajon/0/0", "/estudio/0?fila=0&columna=0", "/definicion/fila/0")
+    rutas = ("/cajon/0/0", "/estudio/0?fila=0&columna=0", "/definicion/columna/0")
     for ruta in rutas:
         reloj = web.Reloj()
         app, cliente, ficha = margen.abrir(FX14, margen.app_con_volcado(reloj))

@@ -1,0 +1,171 @@
+{#-
+  V8 El tablero de conclusiones, sección «Cifras clave» (historia 1 del plan 003). M18, T-003-16. Cubre: US-003-1.1 a 1.5;
+  FR-003-01, FR-003-03 (parte), FR-003-21; NFR-000-02, NFR-000-04, NFR-000-13; boceto docs/interfaz/bocetos/tablero.html.
+
+  Fragmento de GET /tablero (ruta que agrega T-003-15): htmx lo coloca en <main id="contenido">, igual que mapa.html. Además
+  actualiza la cabecera corrida y el colofón por intercambio fuera de banda (oob.html). No extiende base.html.
+  Esta plantilla no cuenta, no suma, no calcula porcentajes ni escribe textos de datos: cada número, rótulo y aclaración
+  llega escrito en `vista`.
+
+  Campos del contexto (el contrato que debe cumplir VistaTablero, app/presentacion.py):
+    vista.titulo            str                     el h1 («Tablero de conclusiones»)
+    vista.cabecera          VistaCabecera           para oob.html
+    vista.colofon           VistaColofon            para oob.html
+    vista.avisos            VistaAvisos             V2, el mismo bloque del mapa (avisos.html); aquí avisos.pendientes
+                                                    es None (esa frase del mapa la reemplaza la sexta cifra)
+    vista.titulo_cifras     str                     el h2 de la sección («Cifras clave»)
+    vista.cifras            tuple[VistaCifra, ...]  las seis, en el orden del boceto; cada una:
+        cifra.numero        str                     lo que se lee en grande («27»; con filtros, en la historia 3, «0 de 27»)
+        cifra.rotulo        str                     «documentos», «estudios empíricos registrados», ... (textos.py, T-003-14)
+        cifra.destino       str                     ruta por POSICIÓN de su lista, p. ej. «/lista/cifra/0» (sin texto de la matriz)
+    vista.aclaraciones      tuple[str, ...]         las frases bajo las cifras, una por elemento y en este orden (T-003-35, FR-003-18,
+                                                    FR-003-19): 1.ª un estudio puede ocupar varias celdas; 2.ª el mapa indica dónde
+                                                    hay evidencia y dónde falta, no qué ayuda funciona. Cada elemento se dibuja
+                                                    como <p class="aclaracion">; con la tupla vacía no se dibuja nada
+    El bloque «Antes de leer los datos» (FR-003-20) es avisos.html (V2), arriba del h2 de las cifras: su párrafo
+    p.aviso-verificacion trae vista.avisos.verificacion.mensaje (texto de egm.textos.verificacion). No hay variable nueva:
+    T-003-34 solo debe llenar vista.avisos.verificacion en VistaTablero igual que en VistaMapa.
+    vista.titulo_conclusiones str                   el h2 de la sección («Lo que dicen los datos»)
+    vista.conclusiones      tuple[VistaConclusion, ...]  T-003-27; vacía = no se dibuja la sección. Cada una:
+        c.id                str                     ancla del h3 («c1» a «c6»)
+        c.caso              str                     «con_casos» | «sin_casos» | «sin_estudios_filtro» | «no_disponible» (solo clase CSS)
+        c.titulo            str                     el h3
+        c.parrafos          tuple[str, ...]         frases ya escritas por textos.py (la escapa Jinja2)
+        c.cruces_titulo     str | None              «Ver los 42 cruces» (conclusión 1); None sin desplegable
+        c.cruces            tuple[str, ...]         «Transferencia de activos por Social», ...; vacía = sin desplegable
+        c.tablas            tuple[VistaTablaConclusion, ...]  conclusión 3 (y 5): leyenda str, leyenda_oculta bool,
+                            columnas tuple[str, ...] (vacía = sin encabezado), filas tuple[{rotulo str, celdas tuple[str, ...],
+                            vacia str | None}]; con `vacia` («ningún estudio registrado») la fila ocupa el resto de columnas
+        c.celdas            tuple[VistaCeldaConclusion, ...]  conclusión 6 (T-003-49); vacía = nada se dibuja. Una por celda con
+                            estudios, un <details> cerrado cada una: resumen str (la línea del <summary>, «Acompañamiento técnico
+                            por Humano: 1 estudio (N.º 7)»), abierta bool (opcional, False por defecto; solo para la celda a la
+                            que se llega por ancla), textos tuple[VistaTextoCelda, ...] con rotulo str («Indicadores o categorías
+                            analíticas, N.º 7»), texto str | None (la celda de la matriz tal cual, sin recortar; None = campo vacío)
+                            y vacio str («sin diligenciar», solo se dibuja si texto es None). Los saltos de línea del texto se conservan.
+        c.notas_de_lectura  tuple[str, ...]         aclaraciones tras las tablas («Sin clasificar» quiere decir…)
+        c.nota              str | None              la nota al margen («Se revisó 1 estudio del mapa: N.º 7.»); None en no_disponible
+        c.destino           str | None              «/lista/conclusion/0» a «/lista/conclusion/5»; None = nota sin botón
+      La frase aclaratoria de las conclusiones 1, 2 y 6 (el número cuenta cruces, no estudios) va en VistaLista.igualdad.
+    vista.margen            VistaLista | None      None: el margen dice cómo usarlo; con valor, trae la lista de esa cifra
+                                                    (margen_lista.html)
+
+    vista.titulo_mapa       str                     NUEVO (T-003-62): el h2 de la sección del mapa («Mapa»)
+    vista.mapa              VistaMapa | None        NUEVO: la que entrega vista_mapa(sesion, ...) con el mismo filtro, sin recalcular; None =
+                                                    no se dibuja la sección. Solo se leen columnas, filas, numero_de_dimensiones,
+                                                    con_filtros y ayuda (lo que usa _cajonera.html). Sus avisos, filtros, niveles y
+                                                    descargas NO se dibujan aquí: los del tablero son los de vista.avisos y vista.filtros
+    cabecera.vistas         tuple[VistaEnlace, ...] NUEVO uso: «Mapa» (destino /vista/resultado) y «Tablero» (/tablero), con actual=True
+                                                    en la vista en curso; lo dibuja cabecera.html por oob.html, en ambas vistas
+
+  Ganchos para M19 (egm.js, sin guion nuevo): [data-egm-foco] en el h1, #margen como destino de htmx y el título del margen
+  con [data-egm-foco-margen] (ver margen_lista.html). Cada cifra es un <button type="button"> con hx-get a su lista y
+  aria-controls="margen"; sin guiones no hace nada (la página ya exige guiones, ver base.html).
+-#}
+<title>{{ vista.titulo }}. Evidencias sobre medios de vida</title>
+<h1 tabindex="-1" data-egm-foco>{{ vista.titulo }}</h1>
+{% set avisos = vista.avisos %}
+{% include "avisos.html" %}
+{#- T-003-57: bloque «Filtros y leyenda» del mapa (V7), sin cambios; el estado con filtro es el mismo bloque con lo aplicado.
+    Lee de `vista` los mismos campos que en VistaMapa: filtros (VistaFiltros: resumen con «n de N», botones «Actualizar vista»
+    y «Restablecer», rutas que devuelven el tablero), con_filtros (bool), muestra_vacio (str), nota_tamano (str | None) y
+    aviso_filtros_sin_estudios (str | None). Con filtro, las cifras ya traen «n de N» en cifra.numero. -#}
+{% include "_filtros.html" %}
+<div class="con-margen">
+<div class="principal">
+  <section class="cifras" aria-labelledby="t-cifras">
+    <h2 id="t-cifras">{{ vista.titulo_cifras }}</h2>
+    <ul class="cifras-clave">
+{%- for cifra in vista.cifras %}
+      <li class="cifra-clave"><button type="button" aria-controls="margen" hx-get="{{ cifra.destino }}" hx-target="#margen" hx-swap="innerHTML"><span class="numero">{{ cifra.numero }}</span><span class="rotulo">{{ cifra.rotulo }}</span></button></li>
+{%- endfor %}
+    </ul>
+{%- for texto in vista.aclaraciones %}
+    <p class="aclaracion">{{ texto }}</p>
+{%- endfor %}
+  </section>
+{#- T-003-62: el mapa (la cajonera) entre las cifras y las conclusiones, como en el boceto. Es _cajonera.html sin cambios, con
+    el contexto `vista` sustituido por `vista.mapa` (la VistaMapa que entrega vista_mapa, ya filtrada): columnas, filas,
+    numero_de_dimensiones, con_filtros y ayuda. Sin la sección «Descargar» (FR-002-16). -#}
+{%- if vista.mapa %}
+  <section class="mapa-tablero" aria-labelledby="t-mapa">
+    <h2 id="t-mapa">{{ vista.titulo_mapa }}</h2>
+{%- with vista = vista.mapa %}
+{%- include "_cajonera.html" %}
+{%- endwith %}
+  </section>
+{%- endif %}
+{#- Fase 4, T-003-27: «Lo que dicen los datos». -#}
+{%- if vista.conclusiones %}
+  <section class="conclusiones" aria-labelledby="t-conclusiones">
+    <h2 id="t-conclusiones">{{ vista.titulo_conclusiones }}</h2>
+{%- for c in vista.conclusiones %}
+    <article class="conclusion conclusion--{{ c.caso }}" aria-labelledby="{{ c.id }}">
+      <h3 id="{{ c.id }}">{{ c.titulo }}</h3>
+      <div class="prosa">
+{%- for texto in c.parrafos %}
+        <p>{{ texto }}</p>
+{%- endfor %}
+{%- if c.cruces %}
+        <details class="cruces-conclusion"><summary>{{ c.cruces_titulo }}</summary>
+          <ul>
+{%- for cruce in c.cruces %}
+            <li>{{ cruce }}</li>
+{%- endfor %}
+          </ul>
+        </details>
+{%- endif %}
+{%- for t in c.tablas %}
+        <div class="tabla-desplazable" role="region" tabindex="0" aria-label="{{ t.leyenda }}">
+        <table class="composicion"><caption{% if t.leyenda_oculta %} class="visualmente-oculto"{% endif %}>{{ t.leyenda }}</caption>
+{%- if t.columnas %}
+          <thead><tr>{% for col in t.columnas %}<th scope="col">{{ col }}</th>{% endfor %}</tr></thead>
+{%- endif %}
+          <tbody>
+{%- for fila in t.filas %}
+            <tr><th scope="row">{{ fila.rotulo }}</th>{% if fila.vacia %}<td colspan="{{ t.columnas|length - 1 if t.columnas else 1 }}">{{ fila.vacia }}</td>{% else %}{% for celda in fila.celdas %}<td class="n">{{ celda }}</td>{% endfor %}{% endif %}</tr>
+{%- endfor %}
+          </tbody>
+        </table>
+        </div>
+{%- endfor %}
+{%- for celda in c.celdas %}
+        <details class="celda-textos"{% if celda.abierta %} open{% endif %}><summary>{{ celda.resumen }}</summary>
+          <dl class="ficha-textos">
+{%- for t in celda.textos %}
+            <dt>{{ t.rotulo }}</dt>
+            <dd>{% if t.texto is none %}<span class="sin-diligenciar">{{ t.vacio }}</span>{% else %}<span class="texto-tal-cual">{{ t.texto }}</span>{% endif %}</dd>
+{%- endfor %}
+          </dl>
+        </details>
+{%- endfor %}
+{%- for texto in c.notas_de_lectura %}
+        <p>{{ texto }}</p>
+{%- endfor %}
+      </div>
+{%- if c.nota %}
+      <div class="nota-margen">
+{%- if c.destino %}
+        <button type="button" class="nota-enlace" aria-controls="margen" hx-get="{{ c.destino }}" hx-target="#margen" hx-swap="innerHTML">{{ c.nota }}</button>
+{%- else %}
+        <p>{{ c.nota }}</p>
+{%- endif %}
+      </div>
+{%- endif %}
+    </article>
+{%- endfor %}
+  </section>
+{%- endif %}
+</div>
+<aside class="margen" id="margen" aria-label="Lista de N.º, fichas y definiciones">
+{%- if vista.margen %}
+{%- with vista = vista.margen %}
+{%- include "margen_lista.html" %}
+{%- endwith %}
+{%- else %}
+<div class="nota-margen"><p>Seleccione una cifra o la nota de una conclusión para ver aquí los N.º de la matriz que la forman, o un cajón del mapa para ver sus fichas.</p></div>
+{%- endif %}
+</aside>
+</div>
+{% set cabecera = vista.cabecera %}
+{% set colofon = vista.colofon %}
+{% include "oob.html" %}

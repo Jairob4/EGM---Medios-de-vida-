@@ -13,7 +13,7 @@ vista») y `POST /filtros/restablecer` («Restablecer»), por envío de formular
 al tablero. Historias 2 y 3 (T-002-30 y T-002-36), todas `GET`, por posición y con el filtro de la
 sesión: `GET /cajon/<fila>/<columna>` (fragmento del margen con las fichas), `GET
 /estudio/<posición>` (página de la ficha; `?fila=&columna=` es el cajón de origen) y `GET
-/definicion/<fila|columna>/<posición>` (fragmento del margen con la definición); además, `GET
+/definicion/columna/<posición>` (fragmento del margen con la definición); además, `GET
 /vista/resultado?fila=&columna=` dibuja el mapa con ese cajón seleccionado. Las de los planes 002
 y 003 que falten se agregan con `ampliaciones` de `crear_app`,
 que reciben la aplicación y los servicios.
@@ -43,7 +43,7 @@ from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from pathlib import Path
-from typing import Any, Final, cast
+from typing import Any, Final
 from urllib.parse import parse_qs
 
 import uvicorn
@@ -278,6 +278,25 @@ def _responder_mapa(
     )
 
 
+def _responder_tablero(
+    servicios: Servicios, sesion: Sesion, cabeceras: dict[str, str] | None = None
+) -> HTMLResponse:
+    """El tablero de la sesión, con el filtro aplicado (FR-003-01, FR-003-13, FR-003-14).
+
+    `vista` es el `VistaTablero`; `cabecera` y `colofon` repiten los de la vista para el
+    intercambio fuera de banda (`oob.html`).
+    """
+    vista = presentacion.vista_tablero(
+        sesion, servicios.config.colofon, servicios.config.porcentajes
+    )
+    return renderizar(
+        servicios,
+        "tablero.html",
+        {"vista": vista, "cabecera": vista.cabecera, "colofon": vista.colofon},
+        cabeceras=cabeceras,
+    )
+
+
 async def _campos_del_formulario(request: Request) -> Mapping[str, list[str]]:
     """Los campos del formulario `application/x-www-form-urlencoded` de «Actualizar vista».
 
@@ -456,23 +475,63 @@ def _registrar_rutas(app: FastAPI, servicios: Servicios) -> None:
         )
 
     async def definicion(request: Request, eje: str, posicion: str) -> Response:
-        """FR-002-08: la definición del nombre de una fila o columna, por posición.
+        """FR-002-08: la definición del nombre de una dimensión (columna), por posición.
 
-        Sin archivo de definiciones, o sin ese nombre en él, «Definición no disponible.». Devuelve
-        el fragmento `margen_definicion.html` (contexto `vista`: `VistaDefinicion`).
+        Sin archivo de definiciones, o sin ese nombre en él, «Definición no disponible.». Las
+        intervenciones (eje `fila`) no llevan definición: 404 (COR-034). Devuelve el fragmento
+        `margen_definicion.html` (contexto `vista`: `VistaDefinicion`).
         """
         sesion = _sesion_de(request, servicios)
         if sesion is None:
             return _sin_sesion(request)
         k = _entero(posicion)
         vista = None
-        if k is not None and eje in (presentacion.EJE_FILA, presentacion.EJE_COLUMNA):
-            vista = presentacion.vista_definicion(
-                sesion, servicios.config.definiciones, cast(presentacion.Eje, eje), k
-            )
+        if k is not None and eje == presentacion.EJE_COLUMNA:
+            vista = presentacion.vista_definicion(sesion, servicios.config.definiciones, k)
         if vista is None:
             return _no_existe()
         return renderizar(servicios, "margen_definicion.html", {"vista": vista})
+
+    async def tablero(request: Request) -> Response:
+        """FR-003-01: el tablero de la sesión (cifras clave), como fragmento para `#contenido`.
+
+        Cuenta como actividad de la sesión (ADR-003, punto 5). Sin sesión vigente, la vista de
+        carga, como el mapa (E9). Devuelve `tablero.html` (contexto `vista`: `VistaTablero`).
+        """
+        sesion = _sesion_de(request, servicios)
+        if sesion is None:
+            return _sin_sesion(request)
+        return _responder_tablero(servicios, sesion)
+
+    async def lista_de_cifra(request: Request, posicion: str) -> Response:
+        """FR-003-04: el margen con la lista de N.º de una cifra clave, por posición.
+
+        Devuelve el fragmento `margen_lista.html` (contexto `vista`: `VistaLista`); una posición
+        que no existe es 404 sin cuerpo, sin repetir lo que vino en la URL.
+        """
+        sesion = _sesion_de(request, servicios)
+        if sesion is None:
+            return _sin_sesion(request)
+        k = _entero(posicion)
+        vista = None if k is None else presentacion.vista_lista(sesion, k)
+        if vista is None:
+            return _no_existe()
+        return renderizar(servicios, "margen_lista.html", {"vista": vista})
+
+    async def lista_de_conclusion(request: Request, posicion: str) -> Response:
+        """FR-003-04: el margen con la lista de N.º de una conclusión, por posición.
+
+        Devuelve `margen_lista.html` (contexto `vista`: `VistaLista`); una posición que no existe
+        es 404 sin cuerpo, sin repetir lo que vino en la URL.
+        """
+        sesion = _sesion_de(request, servicios)
+        if sesion is None:
+            return _sin_sesion(request)
+        k = _entero(posicion)
+        vista = None if k is None else presentacion.vista_lista_conclusion(sesion, k)
+        if vista is None:
+            return _no_existe()
+        return renderizar(servicios, "margen_lista.html", {"vista": vista})
 
     def _descarga(
         request: Request,
@@ -515,9 +574,13 @@ def _registrar_rutas(app: FastAPI, servicios: Servicios) -> None:
         )
 
     async def _responder_con_filtro(
-        request: Request, sesion: Sesion, solo_restablecer: bool
+        request: Request, sesion: Sesion, solo_restablecer: bool, en_el_tablero: bool
     ) -> Response:
-        """Guarda el filtro (el que sale del formulario, o `SIN_FILTRO`) y devuelve la vista."""
+        """Guarda el filtro (el que sale del formulario, o `SIN_FILTRO`) y devuelve la vista.
+
+        El estado aplicado es uno solo por sesión: lo que cambia es la vista que se devuelve, el
+        mapa o el tablero, según desde dónde se envió el formulario (FR-002-15, T-003-56).
+        """
         ficha = _ficha_de(request)
         if solo_restablecer:
             filtro = SIN_FILTRO
@@ -529,13 +592,17 @@ def _registrar_rutas(app: FastAPI, servicios: Servicios) -> None:
         vigente = servicios.almacen.obtener(ficha)
         if vigente is None:  # terminó mientras se leía el formulario
             return _responder_inicio(servicios, None, cabeceras={CABECERA_DESTINO: "contenido"})
-        return _responder_mapa(servicios, vigente, {CABECERA_DESTINO: "contenido"})
+        cabeceras = {CABECERA_DESTINO: "contenido"}
+        if en_el_tablero:
+            return _responder_tablero(servicios, vigente, cabeceras)
+        return _responder_mapa(servicios, vigente, cabeceras)
 
-    async def filtrar(request: Request, solo_restablecer: bool) -> Response:
+    async def filtrar(request: Request, solo_restablecer: bool, en_el_tablero: bool) -> Response:
         """FR-002-15, FR-002-18, FR-002-19: la vista con el filtro guardado en la sesión.
 
-        Una sola respuesta con el mapa, los avisos, el resumen y los filtros, para `#contenido`.
-        Cuenta como actividad de la sesión (ADR-003, punto 5). Sin sesión, la vista de carga.
+        Una sola respuesta con el mapa (o el tablero, si se envió desde el tablero), los avisos,
+        el resumen y los filtros, para `#contenido`. Cuenta como actividad de la sesión (ADR-003,
+        punto 5). Sin sesión, la vista de carga.
         """
         sesion = _sesion_de(request, servicios)
         if sesion is None:
@@ -546,17 +613,25 @@ def _registrar_rutas(app: FastAPI, servicios: Servicios) -> None:
                 cabeceras={CABECERA_DESTINO: "contenido"},
             )
         try:
-            return await _responder_con_filtro(request, sesion, solo_restablecer)
+            return await _responder_con_filtro(request, sesion, solo_restablecer, en_el_tablero)
         except ClientDisconnect:
             return Response(status_code=400)
 
     async def actualizar(request: Request) -> Response:
         """«Actualizar vista»: normaliza la selección (M06), la guarda (M15) y devuelve la vista."""
-        return await filtrar(request, solo_restablecer=False)
+        return await filtrar(request, solo_restablecer=False, en_el_tablero=False)
 
     async def restablecer(request: Request) -> Response:
         """«Restablecer»: guarda `SIN_FILTRO` y devuelve de inmediato la vista sin filtros."""
-        return await filtrar(request, solo_restablecer=True)
+        return await filtrar(request, solo_restablecer=True, en_el_tablero=False)
+
+    async def actualizar_en_el_tablero(request: Request) -> Response:
+        """«Actualizar vista» enviado desde el tablero: guarda el filtro y devuelve el tablero."""
+        return await filtrar(request, solo_restablecer=False, en_el_tablero=True)
+
+    async def restablecer_en_el_tablero(request: Request) -> Response:
+        """«Restablecer» enviado desde el tablero: quita los filtros y devuelve el tablero."""
+        return await filtrar(request, solo_restablecer=True, en_el_tablero=True)
 
     async def cargar(request: Request) -> Response:
         servicios.almacen.registrar_actividad(_ficha_de(request))
@@ -600,6 +675,18 @@ def _registrar_rutas(app: FastAPI, servicios: Servicios) -> None:
         presentacion.RUTA_RESTABLECER, restablecer, methods=["POST"], include_in_schema=False
     )
     app.add_api_route(
+        presentacion.RUTA_TABLERO_ACTUALIZAR,
+        actualizar_en_el_tablero,
+        methods=["POST"],
+        include_in_schema=False,
+    )
+    app.add_api_route(
+        presentacion.RUTA_TABLERO_RESTABLECER,
+        restablecer_en_el_tablero,
+        methods=["POST"],
+        include_in_schema=False,
+    )
+    app.add_api_route(
         f"{presentacion.RUTA_CAJON}/{{fila}}/{{columna}}",
         cajon,
         methods=["GET"],
@@ -611,6 +698,19 @@ def _registrar_rutas(app: FastAPI, servicios: Servicios) -> None:
     app.add_api_route(
         f"{presentacion.RUTA_DEFINICION}/{{eje}}/{{posicion}}",
         definicion,
+        methods=["GET"],
+        include_in_schema=False,
+    )
+    app.add_api_route(presentacion.RUTA_TABLERO, tablero, methods=["GET"], include_in_schema=False)
+    app.add_api_route(
+        f"{presentacion.RUTA_LISTA_CIFRA}/{{posicion}}",
+        lista_de_cifra,
+        methods=["GET"],
+        include_in_schema=False,
+    )
+    app.add_api_route(
+        f"{presentacion.RUTA_LISTA_CONCLUSION}/{{posicion}}",
+        lista_de_conclusion,
         methods=["GET"],
         include_in_schema=False,
     )

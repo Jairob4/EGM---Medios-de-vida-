@@ -18,7 +18,7 @@ Este documento es interno (para Jairo y los subagentes). No es texto de interfaz
 | Principio | Requisitos que lo motivan |
 |---|---|
 | **P1. Núcleo sin web.** Todo el cálculo (lectura, validación, conteo, filtros, verificación, cifras y conclusiones) vive en `src/egm/` y no importa nada de `app/` ni de bibliotecas web. | NFR-000-14, SC-000-14 |
-| **P2. La fila es la fuente de verdad.** Todo número se construye como la longitud de una lista de filas; el número no existe sin su lista. | NFR-000-02, FR-001-11, SC-002-01, SC-003-01 (ADR-001) |
+| **P2. La fila es la fuente de verdad.** Todo número se construye como la longitud de una lista de filas; el número no existe sin su lista. Las dos cifras de celdas del tablero cuentan cruces, y su lista de N.º trae los estudios que los ocupan o los revisados (ADR-001, nota de revisión; COR-031). Lo mismo vale para los números de cruces o de celdas de las conclusiones 1, 2 y 6 (COR-032). | NFR-000-02, FR-001-11, SC-002-01, SC-003-01 (ADR-001) |
 | **P3. La herramienta se adapta al archivo.** Roles por encabezado, categorías desde las validaciones, ningún nombre de categoría escrito en el código (salvo los tres valores ancla del contrato §4.1). | NFR-000-06, FR-001-01, FR-001-05, SC-001-05 |
 | **P4. Solo memoria, solo sesión.** El archivo y su contenido viven en la memoria del proceso, atados a una sesión de una pestaña; nada se escribe en disco ni en registros. | NFR-000-17, NFR-000-18, NFR-000-01 (ADR-003, ADR-004) |
 | **P5. Determinismo.** Mismas entradas (bytes, nombre, fecha) ⇒ mismas salidas. La fecha de lectura se inyecta; ningún resultado depende del orden de un conjunto. | NFR-000-09, SC-000-09 |
@@ -403,7 +403,7 @@ Tipos comunes (en `egm.modelo`): `RefFila`, `Conteo`, `EstadoDocumento`, `Enfoqu
   sin lista, los presentes; nivel con «Sin nivel» cuando corresponde), regla de **activo** (solo si deja fuera algún
   valor o estrecha el rango), predicados para estudios y para documentos (un documento no empírico cuenta como «Sin
   nivel»; un estudio empírico pendiente sin nivel **no** se trata como «Sin nivel» y queda fuera de las cifras de
-  documentos del tablero mientras el filtro de nivel esté activo [Fuente: decisión de Jairo, 21-nov-2026, NC-INT-2]),
+  documentos del tablero mientras el filtro de nivel esté activo [Fuente: decisión de Jairo, 21-nov-2026, NC-INT-2]; un documento «Sin tipo de documento válido» cumple el filtro de nivel activo solo si su nivel es uno de los elegidos de la lista: vacío o «No aplica…» no lo cumple, ni con «Sin nivel» visible (contrato §5) [Fuente: decisión de Jairo, 1-dic-2026; COR-033]),
   conjunción.
 - **Interfaz pública**:
   ```python
@@ -444,7 +444,7 @@ Tipos comunes (en `egm.modelo`): `RefFila`, `Conteo`, `EstadoDocumento`, `Enfoqu
   def semantica_hoja(esquema, corpus, filas: range, variante: VarianteHoja) -> ConteosHoja        # T1, T2, t, t^IE (enteros)
   def coocurrencias(esquema, corpus, filtro=SIN_FILTRO) -> Coocurrencias                          # pares con su Conteo
   ```
-- **Tipos** (COR-018): `Clave = tuple[str, str]` (intervención, dimensión); `Conjuntos(r, e, m, p)`, cada uno un `Conteo`; con filtro, `e`, `m` y `p` se acotan con `cumple_estudio` y `r` queda sin filtrar en el plan 002, y desde el plan 003 `r` se filtra con `cumple_documento` (COR-021); `Celda(conteo)` en el plan 001 (el plan 002 agrega `por_nivel`); `VarianteHoja` con `ESTANDAR`, `TEXTO_1_COMO_MARCA` y `SIN_QUITAR_ESPACIOS`, acumulativas en el orden de ADR-002, punto 3; `ConteosHoja(t1, t2, t, t_ie, t4)` en enteros, con `t2` y `t_ie` en `None` sin ancla de evaluación de impacto.
+- **Tipos** (COR-018): `Clave = tuple[str, str]` (intervención, dimensión); `Conjuntos(r, e, m, p)`, cada uno un `Conteo`; con filtro, `e`, `m` y `p` se acotan con `cumple_estudio` y `r` queda sin filtrar en el plan 002, y desde el plan 003 `r` se filtra con `cumple_documento` (COR-021); `Celda(conteo)` en el plan 001 (el plan 002 agrega `por_nivel`); `VarianteHoja` con `ESTANDAR`, `TEXTO_1_COMO_MARCA` y `SIN_QUITAR_ESPACIOS`, acumulativas en el orden de ADR-002, punto 3; `ConteosHoja(t1, t2, t, t_ie, t4)` en enteros, con `t2` y `t_ie` en `None` sin ancla de evaluación de impacto. Desde el plan 003 (T-003-43; COR-033): `Par(a, b, estudios)`, con `a` antes que `b` en el orden del archivo y nunca un elemento consigo mismo; `GrupoDeDimensiones(dimensiones, estudios)`, los estudios del mapa que marcan exactamente el mismo conjunto de dos o más dimensiones; `Coocurrencias(intervenciones, dimensiones, por_intervencion, por_dimension, grupos_de_dimensiones)`, con todos los pares (también los de 0) en el orden del archivo, los estudios de cada intervención y de cada dimensión, y los grupos en el orden de su primer estudio; `intervenciones_juntas(a, b)` y `dimensiones_juntas(a, b)` devuelven el `Conteo` del par en cualquier orden, y `ValueError` con un solo elemento. La base es $M_\varphi$.
 - **Sin ancla de evaluación de impacto**: `evaluacion_impacto` devuelve `None` y `por_intervencion(..., solo_ie=True)` lanza `ValueError`; quien las llame comprueba antes `Esquema.anclas.evaluacion_impacto` (FR-003-22).
 - **`por_nivel`** es $T_4(\ell)$ con $\ell \in \mathcal{L}$ (contrato §5) y no trae la entrada «Sin nivel»; esa entrada sale del desglose por nivel que agrega el plan 002 (T-002-07).
 - **Cubre**: FR-001-07, FR-001-08, FR-001-09, FR-001-11, FR-001-13 (lista de pendientes), FR-001-14 (conteos que se
@@ -484,16 +484,18 @@ Tipos comunes (en `egm.modelo`): `RefFila`, `Conteo`, `EstadoDocumento`, `Enfoqu
   disponible. Base de documentos para la conclusión 5 y de estudios para las demás.
 - **Interfaz pública**:
   ```python
-  def cifras_clave(esquema, corpus, filtro=SIN_FILTRO) -> CifrasClave   # documentos, E, M, celdas con y sin estudios, total de celdas, pendientes; cada uno n y N
+  def cifras_clave(esquema, corpus, filtro=SIN_FILTRO) -> CifrasClave   # con `filtro` desde T-003-54
   def conclusiones(esquema, corpus, filtro=SIN_FILTRO) -> tuple[Conclusion, ...]   # 6, en orden
-  @dataclass(frozen=True)
-  class Conclusion:
-      numero: int                                   # 1..6
-      caso: Literal["con_casos", "sin_casos", "sin_estudios_filtro", "no_disponible"]
-      sosten: Conteo                                # estudios o documentos que la sostienen
-      revisados: Conteo
-      detalle: tuple[ItemConclusion, ...]           # cruces, conteos por nivel, por enfoque, pares, composición, textos tal cual
+  Caso = Literal["con_casos", "sin_casos", "sin_estudios_filtro", "no_disponible"]; CASOS: Final[tuple[str, ...]]
+  @dataclass(frozen=True) class Cifra: n: Conteo; total: Conteo   # n con el filtro aplicado, total = N sin filtrar
+  @dataclass(frozen=True) class Cruce: intervencion: str; dimension: str; estudios: Conteo
+  @dataclass(frozen=True) class CifraCeldas: cruces: tuple[Cruce, ...]; estudios: Conteo; n: int (propiedad == len(cruces))  # sin N; con estudios: los que ocupan los cruces; sin estudios: los revisados
+  @dataclass(frozen=True) class CifrasClave: documentos, empiricos, mapa, pendientes: Cifra (R, E, M, P); celdas_con_estudios, celdas_sin_estudios: CifraCeldas; total_celdas: int (propiedad, |I|·|J|, FR-003-02); estudios_distintos: Conteo (propiedad = celdas_con_estudios.estudios; FR-003-18, T-003-33)
+  @dataclass(frozen=True) class ItemConclusion: rotulo: str; conteo: Conteo; cruce: tuple[str,str]|None; por_nivel: tuple[tuple[str,Conteo],...]; por_enfoque: tuple[tuple[Enfoque,Conteo],...]; par: tuple[str,str]|None; composicion: tuple[tuple[str,Conteo],...]; textos: tuple[tuple[RefFila, tuple[tuple[str,str|None],...]],...]  # tal cual; vacío = None
+  @dataclass(frozen=True) class Conclusion: numero: int (1..6) y caso, que se validan al crearla (ValueError); caso: Caso; sosten: Conteo; revisados: Conteo; detalle: tuple[ItemConclusion,...]  # conclusiones 1, 2 y 6: un ItemConclusion por cruce o celda y número de cruces o celdas = len(detalle), sin N; sosten: en 1, los revisados; en 2 y 6, los estudios distintos que ocupan esos cruces o celdas (COR-032); en 3 y 4, sosten = revisados = $M_\varphi$; en 5, sosten = revisados = $R_\varphi$ (COR-033)
   ```
+- **Tipos aprobados** [Fuente: decisión de Jairo, 30-nov-2026; COR-031]: `Cifra`, `Cruce`, `CifraCeldas`, `CifrasClave` e `ItemConclusion`, con `Caso` y `CASOS`. Las cifras de celdas siguen la nota de revisión de ADR-001. Los números de cruces o de celdas de las conclusiones 1, 2 y 6 siguen la nota de revisión de ADR-001 (COR-032).
+- **Además exporta** (plan 003; COR-033): `ENFOQUES_EN_ORDEN` (las cinco categorías de la conclusión 3 en el orden de la tabla); los rótulos internos de los renglones de la conclusión 4 (`C4_INTERVENCIONES_JUNTAS`, `C4_DIMENSIONES_JUNTAS`, `C4_DIMENSIONES_NUNCA`, `C4_DIMENSIONES_SIN_ESTUDIOS`) y de los repartos de la 5 (`C5_TIPO_DOCUMENTO`, `C5_TIPO_FUENTE`, `C5_METODOLOGIA`, `C5_ANIO`); las marcas de sus filas especiales (`SIN_DILIGENCIAR_FILA`, `ANIO_NO_RECONOCIDO_FILA`, `SIN_TIPO_VALIDO_FILA`), que M10 traduce a su texto del catálogo (`ANIO_NO_RECONOCIDO_FILA` y `SIN_TIPO_VALIDO_FILA`, al mismo rótulo «Sin dato»; COR-035); y `CAMPOS_DE_TEXTO`, los tres campos de la conclusión 6 con la columna de la que salen. Son identificadores del código, no textos para el equipo ni categorías de la matriz.
 - **Cubre**: FR-003-01, FR-003-02, FR-003-04, FR-003-05, FR-003-06, FR-003-07, FR-003-08, FR-003-09, FR-003-10,
   FR-003-11, FR-003-14, FR-003-16, FR-003-17, FR-003-18, FR-003-21, FR-003-22, NFR-000-02.
 - **Planes**: 003.
@@ -502,7 +504,7 @@ Tipos comunes (en `egm.modelo`): `RefFila`, `Conteo`, `EstadoDocumento`, `Enfoqu
 - **Responsabilidad**: catálogo único de todo texto dirigido al equipo: advertencias y notas (FR-001-12), mensajes de
   error de contrato (lo esperado y lo encontrado, sin nombre de archivo ni filas de datos), rechazos, resultado de la
   verificación en lenguaje llano, rótulos («ningún estudio registrado», «ningún estudio registrado con los filtros
-  activos», «Sin nivel», «año no reconocido», «sin diligenciar», «definición no disponible»), plantillas de las seis
+  activos», «Sin nivel», «Sin dato», «sin diligenciar», «definición no disponible»), plantillas de las seis
   conclusiones y aclaraciones (provisional, varias celdas por estudio, qué no dice el mapa), fechas en español. De usted,
   sin jerga, sin fórmulas, sin preguntas. No contiene ningún texto sobre la tabla 3 de la hoja.
 - **Interfaz pública**:
@@ -512,14 +514,14 @@ Tipos comunes (en `egm.modelo`): `RefFila`, `Conteo`, `EstadoDocumento`, `Enfoqu
   def error_contrato(f: FalloContrato) -> str
   def rechazo(r: Rechazo) -> str
   def verificacion(v: Verificacion) -> TextoVerificacion
-  def conclusion(c: Conclusion, filtro_activo: bool) -> TextoConclusion
+  def conclusion(c: Conclusion, filtro_activo: bool = False, *, fecha_lectura: datetime, total_cruces: int) -> TextoConclusion   # fecha inyectada (NFR-000-09); total_cruces = |I|·|J|
   def fecha(d: datetime) -> str
   ROTULOS: Final[Mapping[str, str]]
   ```
-- **Además exporta** (COR-018): `CATALOGO` (clave → texto); `fijo(clave)`, `cabecera_corrida(ident, n_documentos)`, `aviso_inactividad(minutos)` y `rotulo_advertencias(n)`; `mensaje_rechazo(r, matriz_previa=None)` y `mensaje_error_contrato(f, sesion_terminada)`, que devuelven `TextoMensaje`; y `TextoVerificacion(resultado, mensaje)`, con `resultado` en «coincide», «difiere» o «no verificable». `conclusion` y `TextoConclusion` llegan con el plan 003.
+- **Además exporta** (COR-018): `CATALOGO` (clave → texto); `fijo(clave)`, `cabecera_corrida(ident, n_documentos)`, `aviso_inactividad(minutos)` y `rotulo_advertencias(n)`; `mensaje_rechazo(r, matriz_previa=None)` y `mensaje_error_contrato(f, sesion_terminada)`, que devuelven `TextoMensaje`; y `TextoVerificacion(resultado, mensaje)`, con `resultado` en «coincide», «difiere» o «no verificable». El plan 003 agrega `conclusion` y `TextoConclusion(titulo, parrafos, cruces_titulo, cruces, tabla, notas_de_lectura, nota, titulo_lista, frase_lista, lista_vacia, tablas, celdas)`, con sus partes `TextoTablaConclusion`, `TextoFilaConclusion`, `TextoCeldaConclusion` y `TextoCampoCelda`; `CIFRAS_DEL_TABLERO` (las seis cifras en el orden del boceto, que es su posición en la URL), `rotulo_de_cifra`, `numero_de_cifra`, `titulo_de_lista_de_cifra`, `igualdad_de_lista` y `lista_vacia`; `aclaracion_estudios_distintos` y `aclaracion_lo_que_el_mapa_no_dice`; y `resumen_de_filtros_del_tablero`. Cada plantilla con filtro es la variante `<clave>.filtro` del catálogo (COR-033).
 - **Cubre**: NFR-000-03, NFR-000-08, FR-001-02 (texto), FR-001-10 (advertencia que cita la regla), FR-001-12,
-  FR-001-18 (explicación), FR-001-23 (texto), FR-001-29 (mensajes), FR-002-04, FR-002-14, FR-002-17, FR-003-05,
-  FR-003-11, FR-003-12, FR-003-15, FR-003-16, FR-003-18, FR-003-19, FR-003-20.
+  FR-001-18 (explicación), FR-001-23 (texto), FR-001-29 (mensajes), FR-002-04, FR-002-14, FR-002-17, FR-003-01,
+  FR-003-05, FR-003-11, FR-003-12, FR-003-14, FR-003-15, FR-003-16, FR-003-18, FR-003-19, FR-003-20, FR-003-21.
 - **Planes**: 001 (advertencias, errores, rechazos, verificación), 002 (rótulos del mapa), 003 (plantillas de
   conclusiones).
 
@@ -537,10 +539,10 @@ Tipos comunes (en `egm.modelo`): `RefFila`, `Conteo`, `EstadoDocumento`, `Enfoqu
 - **Planes**: 003 (y su comprobación global SC-000-07).
 
 #### M12 `egm.definiciones`
-- **Responsabilidad**: leer el archivo de texto aparte con las definiciones de filas y columnas (ADR-004, punto 4:
-  texto UTF-8 junto a la instalación, leído al arrancar; un encabezado por nombre exacto de intervención o dimensión y
+- **Responsabilidad**: leer el archivo de texto aparte con las definiciones de las dimensiones (ADR-004, punto 4:
+  texto UTF-8 junto a la instalación, leído al arrancar; un encabezado por nombre exacto de dimensión y
   la definición debajo) y devolver el texto tal cual o «no disponible». Sin archivo, todo es «no disponible» y nada
-  falla.
+  falla. Lee cualquier encabezado sin distinguir ejes; qué nombres se consultan lo decide M17 (COR-034).
 - **Interfaz pública**:
   ```python
   def cargar(texto: str | None) -> Definiciones
@@ -564,13 +566,13 @@ Tipos comunes (en `egm.modelo`): `RefFila`, `Conteo`, `EstadoDocumento`, `Enfoqu
 
 #### M14 `app.servidor`
 - **Responsabilidad**: aplicación ASGI; rutas (inicio, carga, mapa, tablero, abrir cajón, ficha de estudio, lista de
-  N.º, definición, «Actualizar vista», «Restablecer», descartar, latido, aviso de cierre, exportaciones); cabeceras de
+  N.º, definición de una dimensión, «Actualizar vista», «Restablecer», descartar, latido, aviso de cierre, exportaciones); cabeceras de
   seguridad y política de contenido sin recursos externos; **política de registros**: sin registro de accesos, sin
   cuerpos, sin cabeceras, y los errores se registran solo por tipo y módulo, sin su mensaje (puede contener valores de
   celdas). Las URL nunca llevan texto de la matriz: celdas y documentos se nombran por posición.
-- **Interfaz pública**: `crear_app(config: Configuracion, reloj: Callable[[], datetime] | None = None, ampliaciones: Sequence[Ampliacion] = ()) -> ASGIApp`: `reloj` da la fecha de lectura (las pruebas lo inyectan) y cada `Ampliacion` agrega las rutas de un plan (hito N2); las rutas se documentan en el plan 001 (COR-018).
+- **Interfaz pública**: `crear_app(config: Configuracion, reloj: Callable[[], datetime] | None = None, ampliaciones: Sequence[Ampliacion] = ()) -> ASGIApp`: `reloj` da la fecha de lectura (las pruebas lo inyectan) y cada `Ampliacion` agrega las rutas de un plan (hito N2); las rutas se documentan en el plan que las agrega: el plan 001, en su tabla de rutas (COR-018), y el plan 003, en la suya (COR-031, COR-032, COR-033).
 - **Cubre**: NFR-000-15, NFR-000-17 (registros), FR-001-28 (ruta de descarte), FR-002-18, FR-002-19 (un solo
-  «Actualizar vista» y un solo «Restablecer»).
+  «Actualizar vista» y un solo «Restablecer»), FR-003-01, FR-003-04, FR-003-13.
 - **Planes**: 001 (crea), 002 y 003 (agregan rutas).
 
 #### M15 `app.sesiones`
@@ -612,15 +614,15 @@ Tipos comunes (en `egm.modelo`): `RefFila`, `Conteo`, `EstadoDocumento`, `Enfoqu
   rótulos de cajón vacío con y sin filtros; el radio de cada burbuja se entrega como número para el atributo `r` del
   SVG, junto con el tamaño del SVG (`width`, `height`, `viewBox`) derivado del mismo radio, y el número de dimensiones leídas se entrega para que las plantillas deriven de él el ancho y las columnas de la
   cajonera, nunca fijados en 8 (NFR-000-06; ADR-003, punto 6) [Fuente: decisión de Jairo, 21-nov-2026]), ficha de estudio (textos tal cual; enlace si la referencia contiene un DOI
-  o una URL), definiciones, filtros (controles con lo aplicado, resumen legible, «n de N»), tablero (cifras clave, mapa y
+  o una URL), definiciones de las dimensiones, filtros (controles con lo aplicado, resumen legible, «n de N»), tablero (cifras clave, mapa y
   conclusiones juntos, notas al margen con sus N.º), listas de N.º, colofón. El «<n> documentos» de la cabecera corrida y del colofón es $|R|$: la longitud de `Corpus.documentos`, la misma lista de `egm.conteo.conjuntos(corpus).r` (COR-018).
-- **Interfaz pública**: `vista_inicio(...)`, `vista_mapa(sesion, config)`, `vista_tablero(sesion, config)`,
-  `vista_cajon(sesion, i, j)`, `vista_ficha(sesion, k)`, `vista_lista(sesion, cifra)`, `vista_definicion(nombre)`;
-  cada una devuelve un modelo de vista inmutable que las plantillas dibujan.
+- **Interfaz pública**: `vista_inicio(...)`, `vista_mapa(sesion, config, seleccion=None)`, `vista_tablero(sesion, config, politica=None)`,
+  `vista_cajon(sesion, i, j)`, `vista_ficha(sesion, k, config, cajon=None)`, `vista_lista(sesion, cifra)` y `vista_lista_conclusion(sesion, k)`, `vista_definicion(sesion, definiciones, posicion)` (solo columnas, por posición; cualquier otro eje responde 404; COR-034);
+  cada una devuelve un modelo de vista inmutable que las plantillas dibujan. `politica` es la `PoliticaPorcentajes` de M22: llega y ninguna vista la consulta (FR-003-17, NFR-000-07). `vista_filtros(sesion, m, documentos=None)` (plan 002): con `documentos` = ($n$, $N$) de los documentos, el resumen lleva «n de N» de estudios del mapa y de documentos, y los botones envían a las rutas del tablero (T-003-56). Las rutas se nombran con constantes de este módulo (`RUTA_TABLERO`, `RUTA_LISTA_CIFRA`, `RUTA_LISTA_CONCLUSION`, `RUTA_TABLERO_ACTUALIZAR`, `RUTA_TABLERO_RESTABLECER`) y con `ruta_lista_cifra(k)` y `ruta_lista_conclusion(k)`; la cabecera con matriz lleva la navegación «Mapa | Tablero» con la vista en curso marcada (T-003-61). Los nombres de los modelos de vista (`Vista*`) los fijan las plantillas, no la arquitectura (COR-033).
 - **Cubre**: NFR-000-02, NFR-000-06 (cajonera según las dimensiones leídas), NFR-000-08, NFR-000-09, NFR-000-10,
   NFR-000-12, FR-001-18, FR-001-19, FR-001-25,
   FR-002-01, FR-002-02, FR-002-03, FR-002-04, FR-002-05, FR-002-06, FR-002-07, FR-002-08, FR-002-09, FR-002-12,
-  FR-002-13, FR-002-14, FR-002-17, FR-003-03, FR-003-04, FR-003-13, FR-003-14, FR-003-15, FR-003-19, FR-003-20.
+  FR-002-13, FR-002-14, FR-002-17, FR-003-01, FR-003-03, FR-003-04, FR-003-13, FR-003-14, FR-003-15, FR-003-19, FR-003-20.
 - **Planes**: 001 (inicio, cabecera, avisos, colofón), 002 (mapa, cajón, ficha, definiciones, filtros), 003 (tablero).
 
 #### M18 `app.plantillas`
@@ -632,7 +634,7 @@ Tipos comunes (en `egm.modelo`): `RefFila`, `Conteo`, `EstadoDocumento`, `Enfoqu
 - **Interfaz pública**: una plantilla por vista y por fragmento actualizable (mapa, tablero, filtros, avisos,
   cajón, ficha, lista, colofón); `estaticos/` con CSS, fuentes y logos.
 - **Cubre**: NFR-000-03 (revisión de textos fijos), NFR-000-04, NFR-000-05, NFR-000-06 (cajonera), NFR-000-10, NFR-000-11, NFR-000-13,
-  NFR-000-16, FR-002-02, FR-002-03, FR-002-05, FR-003-03.
+  NFR-000-16, FR-002-02, FR-002-03, FR-002-05, FR-003-01, FR-003-03.
 - **Planes**: 001 (base, inicio, avisos, cabecera, colofón), 002 (cajonera, ficha, filtros), 003 (tablero).
 
 #### M19 `app.cliente`
@@ -687,7 +689,7 @@ Tipos comunes (en `egm.modelo`): `RefFila`, `Conteo`, `EstadoDocumento`, `Enfoqu
   Valores por defecto seguros: porcentajes apagados, todos los bloques configurables del colofón apagados (ADR-005).
 - **Interfaz pública**: `cargar_configuracion(ruta: Path | None) -> Configuracion`, con `colofon: ConfiguracionColofon` y `puerto: int = 8000` en el plan 001 (los planes 002 y 003 agregan sus campos; COR-018).
 - **Cubre**: NFR-000-07 (interruptor y $n_{min}$ configurables), NFR-000-11 (banderas), FR-002-08 (ruta de las
-  definiciones).
+  definiciones), FR-003-17 (política de porcentajes).
 - **Planes**: 001 (crea), 002 (definiciones), 003 (porcentajes).
 
 ### 6.3 Soporte de pruebas `tests/`
@@ -698,7 +700,7 @@ Tipos comunes (en `egm.modelo`): `RefFila`, `Conteo`, `EstadoDocumento`, `Enfoqu
   EGM con fórmulas **y** valores guardados controlados, archivos sin valores guardados, archivos dañados, de otro tipo,
   de tamaño exacto y de contenido descomprimido declarado exacto; generación al azar para propiedades. Nunca toca `data/raw/`.
 - **Interfaz pública**: `MatrizSintetica` (constructor fluido) y `.a_bytes() -> bytes`; estrategias para pruebas de
-  propiedades.
+  propiedades; por plan, el catálogo de fixtures con nombre (`CATALOGO`; `CATALOGO_002`, `generar_catalogo_002` y `escribir_catalogo_002`; `CATALOGO_003`, `generar_catalogo_003` y `escribir_catalogo_003`) y el comando `python -m tests.constructor --catalogo {001|002|003|todos}` (COR-033).
 - **Cubre**: NFR-000-06 (SC-000-06), FR-001-14 (fixtures con valores guardados), y como soporte SC-001-02, SC-001-03,
   SC-000-12, SC-000-17, SC-000-18, SC-000-19.
 - **Planes**: 001 (crea), 002 y 003 (amplían casos).
@@ -769,7 +771,7 @@ filas del mapa, que son categorías del equipo (estado §7); su alcance lo decid
 | V3 Mapa (cajonera) | Filas y columnas del archivo, burbujas por nivel con número, leyenda = filtro de nivel, rótulos de cajón vacío | FR-002-01 a FR-002-04, FR-002-12 |
 | V4 Cajón abierto (fichas) | Estudios de la celda con N.º, referencia (enlace), año, nivel | FR-002-05, FR-002-06 |
 | V5 Ficha de estudio | Textos tal cual | FR-002-07 |
-| V6 Definición | Texto del equipo o «definición no disponible» | FR-002-08 |
+| V6 Definición de una dimensión | Texto del archivo o «definición no disponible» | FR-002-08 |
 | V7 Filtros | Cuatro controles, «Actualizar vista», «Restablecer», resumen legible, «n de N» | FR-002-09 a FR-002-19, FR-003-13, FR-003-14 |
 | V8 Tablero | Cifras clave, mapa y seis conclusiones juntos, notas al margen | FR-003-01 a FR-003-22 |
 | V9 Lista de N.º | Lista que sostiene una cifra o conclusión, con referencia | NFR-000-02, FR-003-04 |
@@ -791,19 +793,20 @@ Ningún flujo, boceto ni texto de interfaz menciona la tabla 3 de la hoja EGM.
 | Recarga de la página o pestaña duplicada | Fin de sesión no deseado o sesión compartida entre dos pestañas | ADR-003, punto 9: 10 s de gracia; la pestaña duplicada se acepta como limitación conocida |
 | Libro con contenido descomprimido desmesurado | Memoria agotada | ADR-004, punto 5: rechazo por encima de 256 MiB declarados (NFR-000-19, COR-011) |
 | Libro válido con decenas de miles de filas, en el alojamiento gratuito | Memoria de la instancia agotada: terminan todas las sesiones abiertas y hay que volver a cargar la matriz | Límite conocido, sin tope de filas (FR-001-06); ADR-004, nota de revisión del 30-nov-2026 (COR-027, COR-028) [Fuente: decisión de Jairo, 30-nov-2026] |
+| Tablero con una matriz de muchas filas, en el alojamiento gratuito | Sin medir: la medición C6 de COR-027 cubrió la lectura, el mapa y las exportaciones, no el tablero. El tablero recalcula todo en cada petición y la conclusión 6 reúne en una sola página los textos tal cual de cada celda con estudios, una vez por cada celda que ocupa cada estudio. Las conclusiones 2 y 5 suman además los N.º en línea de cada cruce y de cada fila de sus tablas (COR-037) | Límite conocido mientras no se mida. Se mide con la matriz sintética de C6 antes de publicar el tablero, y el resultado se anota en el informe de cierre del plan 003 (COR-033) [NEEDS CLARIFICATION: memoria y tamaño de página del tablero, sin medir] |
 | Una parte del libro se descomprime a más de lo que declara el índice del paquete | La comprobación de M02 sobre lo declarado no basta para esa parte | Preparación del plan 001 (M02, M03): Resuelto en T-001-09 (2026-11-24; plan 001, R-1; P-001-02): la biblioteca no lee de más; el libro no se abre (`BadZipFile` o `ParseError`) y se trata como dañado (`Rechazo("tipo")`). |
 | Plazo del 6-dic-2026 | Tres specs en quince días | ADR-003: stack sin compilación de front-end; planes en orden 001 → 002 → 003 |
 
 ## 10. `[NEEDS CLARIFICATION]` de la fase
 
-Ninguno queda pendiente de la Fase 2. NC-ADR004-1 se decidió el 30-nov-2026 (COR-027). NC-ARQ-1 (§9) se resolvió en la preparación del plan 001 (T-001-09).
+Ninguno queda pendiente de la Fase 2. NC-ADR004-1 se decidió el 30-nov-2026 (COR-027). NC-ARQ-1 (§9) se resolvió en la preparación del plan 001 (T-001-09). Después de la Fase 2 quedan dos abiertos, sin fila en esta tabla: la memoria y el tamaño de página del tablero con una matriz de muchas filas, sin medir (§9; COR-033), y la cifra de 512 MB del alojamiento y su unidad (ADR-004, nota de revisión del 30-nov-2026; COR-027, COR-028).
 
 | ID | Tema | ADR | Estado |
 |---|---|---|---|
 | NC-ADR003-1 | Formatos de exportación de imagen y de tabla | ADR-003, punto 7 | Decidido: mapa en PNG más SVG adicional; tabla `.xlsx` con filtros activos, nombre del archivo y fecha de lectura (FR-002-16) [Fuente: decisión de Jairo, 21-nov-2026] |
 | NC-ADR003-2 | Recarga de la página: ¿termina la sesión? | ADR-003, punto 9 | Decidido: no la termina; 10 s de gracia; cerrar la pestaña sí la termina [Fuente: decisión de Jairo, 21-nov-2026] |
 | NC-ADR004-1 | Despliegue posterior a la demostración | ADR-004 | Decidido: alojamiento externo gratuito de una sola instancia, sin cambios de arquitectura (ADR-004, nota de revisión; COR-027) [Fuente: decisión de Jairo, 30-nov-2026] |
-| NC-ADR004-2 | Formato y ubicación del archivo de definiciones | ADR-004, punto 4 | Decidido: texto UTF-8 junto a la instalación, leído al arrancar; un encabezado por nombre exacto y la definición debajo [Fuente: decisión de Jairo, 21-nov-2026] |
+| NC-ADR004-2 | Formato y ubicación del archivo de definiciones | ADR-004, punto 4 | Decidido: texto UTF-8 junto a la instalación, leído al arrancar; un encabezado por nombre exacto de dimensión y la definición debajo [Fuente: decisión de Jairo, 21-nov-2026] |
 | NC-ADR004-3 | Límite de tamaño descomprimido del libro | ADR-004, punto 5 | Decidido: más de 256 MiB declarados ⇒ archivo que no se puede abrir; aplicado en NFR-000-19 por COR-011 [Fuente: decisión de Jairo, 21-nov-2026] |
 | NC-ADR005-1 | Qué bloques del colofón vienen apagados | ADR-005, punto 2 | Decidido: apagados grupo, código Minciencias, contacto, los dos logos y la línea «Herramienta»; «Datos» y referencia 3ie siempre visibles [Fuente: decisión de Jairo, 21-nov-2026]. Ampliado por NC-INT-1: también apagados proyecto, semillero y equipo [Fuente: decisión de Jairo, 21-nov-2026] |
 | NC-INT-1 a NC-INT-4 | Colofón, empíricos pendientes sin nivel, título de la cabecera, exportación del mapa (planteados en `docs/interfaz/flujos.md`, §9, y registrados allí como decididos) | ADR-005; M06; —; ADR-003, punto 7 | Decididos: ver M21, M06, M19 y M20; el título «Evidencias sobre medios de vida» no lo fija la arquitectura [Fuente: decisión de Jairo, 21-nov-2026] |

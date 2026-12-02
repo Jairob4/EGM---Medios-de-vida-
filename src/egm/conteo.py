@@ -9,7 +9,12 @@ Plan 002 (T-002-07): `conjuntos`, `mapa` y `evaluacion_impacto` reciben `filtro:
 SIN_FILTRO` (con `SIN_FILTRO` dan lo mismo que en el plan 001) y cada celda del mapa trae el
 desglose por nivel (FR-002-03). Con filtro, $S_\\varphi(i, j)$ cuenta los estudios que cumplen
 `egm.filtros.cumple_estudio`; $n = |\\{r \\in M : \\varphi(r)\\}|$ y $N = |M|$ sin filtro
-(contrato §5). Las coocurrencias llegan con el plan 003.
+(contrato §5). Plan 003 (T-003-54): `conjuntos` filtra también $R$ con
+`egm.filtros.cumple_documento` (COR-021).
+
+Plan 003 (T-003-43): `coocurrencias` (pares de intervenciones y de dimensiones que comparten
+estudios del mapa, para la conclusión 4; es también la matriz de adyacencia a la que se conectaría
+una vista de red, que este plan no construye, PE-4).
 
 Reglas (NFR-000-02, FR-001-11): todo número que muestra la herramienta es un `Conteo` armado con
 las filas que lo producen, en el orden del archivo y sin repetidos, y siempre cuenta **estudios
@@ -33,7 +38,7 @@ from dataclasses import dataclass, field
 from enum import Enum, auto
 from types import MappingProxyType
 
-from egm.filtros import SIN_FILTRO, Filtro, cumple_estudio
+from egm.filtros import SIN_FILTRO, Filtro, cumple_documento, cumple_estudio
 from egm.modelo import (
     ESPACIOS_EN_LOS_EXTREMOS,
     SIN_NIVEL,
@@ -49,11 +54,15 @@ from egm.modelo import (
 __all__ = [
     "Celda",
     "Clave",
+    "Coocurrencias",
     "Conjuntos",
     "ConteosHoja",
     "Mapa",
+    "GrupoDeDimensiones",
+    "Par",
     "VarianteHoja",
     "conjuntos",
+    "coocurrencias",
     "evaluacion_impacto",
     "mapa",
     "por_intervencion",
@@ -117,6 +126,68 @@ class Mapa:
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "celdas", MappingProxyType(dict(self.celdas)))
+
+
+@dataclass(frozen=True, slots=True)
+class Par:
+    """Un par de intervenciones o de dimensiones, con los estudios del mapa que comparten.
+
+    `a` va antes que `b` en el orden del archivo; un par nunca es de un elemento consigo mismo.
+    """
+
+    a: str
+    b: str
+    estudios: Conteo
+
+
+@dataclass(frozen=True, slots=True)
+class GrupoDeDimensiones:
+    """Los estudios del mapa que marcan exactamente el mismo conjunto de dos o más dimensiones."""
+
+    dimensiones: tuple[str, ...]
+    """En el orden del archivo."""
+    estudios: Conteo
+
+
+@dataclass(frozen=True, slots=True)
+class Coocurrencias:
+    """Qué aparece junto en los estudios del mapa (FR-003-08): pares, propios y grupos.
+
+    Cada par se guarda una sola vez, con sus miembros en el orden del archivo;
+    `intervenciones_juntas` y `dimensiones_juntas` lo encuentran en cualquier orden. Siempre
+    estudios distintos (ADR-001).
+    """
+
+    intervenciones: tuple[Par, ...]
+    """Todos los pares de intervenciones, también los de 0, en el orden del archivo."""
+    dimensiones: tuple[Par, ...]
+    por_intervencion: Mapping[str, Conteo] = field(hash=False)
+    """Los estudios del mapa de cada intervención."""
+    por_dimension: Mapping[str, Conteo] = field(hash=False)
+    grupos_de_dimensiones: tuple[GrupoDeDimensiones, ...]
+    """Estudios agrupados por su conjunto de dimensiones (solo conjuntos de dos o más), en el orden
+    de su primer estudio."""
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "por_intervencion", MappingProxyType(dict(self.por_intervencion)))
+        object.__setattr__(self, "por_dimension", MappingProxyType(dict(self.por_dimension)))
+
+    def intervenciones_juntas(self, a: str, b: str) -> Conteo:
+        """Los estudios que analizan las dos intervenciones; `ValueError` con una sola."""
+        return _buscar_par(self.intervenciones, a, b)
+
+    def dimensiones_juntas(self, a: str, b: str) -> Conteo:
+        """Los estudios que miden las dos dimensiones; `ValueError` con una sola."""
+        return _buscar_par(self.dimensiones, a, b)
+
+
+def _buscar_par(pares: tuple[Par, ...], a: str, b: str) -> Conteo:
+    if a == b:
+        raise ValueError("un par necesita dos elementos distintos")
+    for par in pares:
+        if {par.a, par.b} == {a, b}:
+            return par.estudios
+    raise KeyError((a, b))
 
 
 class VarianteHoja(Enum):
@@ -243,14 +314,14 @@ def conjuntos(corpus: Corpus, filtro: Filtro = SIN_FILTRO) -> Conjuntos:
     $R$ son todos los documentos; $E$ los de tipo empírico; $M$ los empíricos con intervención y
     al menos una dimensión en 1; $P = E \\setminus M$, los empíricos pendientes.
 
-    Con `filtro`, $E$, $M$ y $P$ quedan en los estudios que cumplen `cumple_estudio` (FR-002-11).
-    $R$ no se filtra aquí: qué documentos no empíricos cumplen un filtro lo decide
-    `cumple_documento`, que llega con el plan 003 (FR-003-14).
+    Con `filtro`, $E$, $M$ y $P$ quedan en los estudios que cumplen `cumple_estudio` (FR-002-11) y
+    $R$, en los documentos que cumplen `cumple_documento`, que trata a un no empírico como «Sin
+    nivel» (FR-003-14; COR-021).
     """
     documentos = corpus.documentos
     estudios = [d for d in documentos if cumple_estudio(d, filtro)]
     return Conjuntos(
-        r=_refs(documentos),
+        r=_refs(d for d in documentos if cumple_documento(d, filtro)),
         e=_refs(d for d in estudios if _es_empirico(d)),
         m=_refs(d for d in estudios if d.estado is EstadoDocumento.EN_EL_MAPA),
         p=_refs(d for d in estudios if d.estado is EstadoDocumento.EMPIRICO_PENDIENTE),
@@ -307,6 +378,52 @@ def evaluacion_impacto(
     ]
     filas = _celdas_de_s(esquema, de_impacto)
     return MappingProxyType({clave: Conteo(tuple(refs)) for clave, refs in filas.items()})
+
+
+# --------------------------------------------------------------------------------------------
+# Coocurrencias (plan 003, T-003-43)
+# --------------------------------------------------------------------------------------------
+
+
+def _pares(nombres: tuple[str, ...], de: Mapping[str, Conteo]) -> tuple[Par, ...]:
+    """Todos los pares (a antes que b) con los estudios que están en los dos."""
+    pares = []
+    for k, a in enumerate(nombres):
+        propios_a = set(de[a].filas)
+        for b in nombres[k + 1 :]:
+            comunes = tuple(ref for ref in de[b].filas if ref in propios_a)
+            pares.append(Par(a, b, Conteo(comunes)))
+    return tuple(pares)
+
+
+def coocurrencias(esquema: Esquema, corpus: Corpus, filtro: Filtro = SIN_FILTRO) -> Coocurrencias:
+    """Pares de intervenciones y de dimensiones que comparten estudios del mapa (FR-003-08).
+
+    La base son los estudios del mapa que cumplen `filtro` ($M_\\varphi$). Un par $\\{i, i'\\}$ vale
+    $|\\{r \\in M_\\varphi : i, i' \\in I_r\\}|$; el de dimensiones, el análogo con $J_r$. Además se
+    agrupan los estudios por su conjunto de dimensiones (NC-P003-3). Todo en el orden del archivo.
+    """
+    elegidos = [
+        d
+        for d in corpus.documentos
+        if d.estado is EstadoDocumento.EN_EL_MAPA and cumple_estudio(d, filtro)
+    ]
+    por_i = {i: _refs(d for d in elegidos if i in d.intervenciones) for i in esquema.intervenciones}
+    por_j = {j: _refs(d for d in elegidos if j in d.dimensiones) for j in esquema.dimensiones}
+    grupos: dict[tuple[str, ...], list[Documento]] = {}
+    for d in elegidos:
+        if len(d.dimensiones) >= 2:
+            grupos.setdefault(d.dimensiones, []).append(d)
+    return Coocurrencias(
+        intervenciones=_pares(esquema.intervenciones, por_i),
+        dimensiones=_pares(esquema.dimensiones, por_j),
+        por_intervencion=por_i,
+        por_dimension=por_j,
+        grupos_de_dimensiones=tuple(
+            GrupoDeDimensiones(dimensiones, _refs(documentos))
+            for dimensiones, documentos in grupos.items()
+        ),
+    )
 
 
 # --------------------------------------------------------------------------------------------

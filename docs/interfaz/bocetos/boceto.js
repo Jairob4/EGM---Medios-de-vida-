@@ -50,7 +50,7 @@
     });
   });
 
-  // Definiciones: el botón del encabezado muestra u oculta su definición.
+  // Definiciones: el botón del encabezado de una columna (dimensión) muestra u oculta su definición; las filas no llevan definición.
   document.querySelectorAll("button.encabezado[aria-controls]").forEach(function (b) {
     b.addEventListener("click", function () {
       var panel = document.getElementById(b.getAttribute("aria-controls"));

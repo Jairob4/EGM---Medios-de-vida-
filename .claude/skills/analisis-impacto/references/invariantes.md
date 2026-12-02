@@ -139,5 +139,7 @@ corrector la editan. Las reglas permanentes están en `CLAUDE.md`.
 
 - Decisiones del 1-dic-2026 (COR-034, COR-035). (1) Definiciones: la herramienta solo muestra las de las dimensiones (columnas), desde `data/definiciones.txt`; las intervenciones no llevan definición porque su lista puede crecer; esto modifica las líneas «Las definiciones de filas y columnas…» (2-nov-2026) y «Definiciones de filas y columnas: texto UTF-8…». Las definiciones y sus fuentes las entregó el equipo y se dan por confiables, sin NC. (2) Conclusión 2: el texto «no disponible» pasa a «No disponible con esta matriz: esta conclusión necesita el nivel «Evaluación de impacto».». (3) Conclusión 5: las filas «Año no reconocido» y «Sin tipo de documento válido» se rotulan «Sin dato» en el tablero, separadas de «Sin diligenciar»; esto modifica el rótulo de P3 (3-nov-2026) en la composición del tablero; el nombre del estado «Sin tipo de documento válido» (2-nov-2026) no cambia en el contrato ni en el código. (4) El aviso del mapa «Todavía no hay estudios codificados…» pasa a «registrados». Redacciones R1 a R3 del catálogo del tablero aprobadas.
 
+- Publicación de las definiciones (2-dic-2026): Jairo indicó publicarlas en la herramienta desplegada; queda cumplida la condición «hasta que Jairo lo indique». El despliegue sigue sin `data/`: el archivo va como `definiciones.txt` junto a `egm.toml`.
+
 ## Pendientes de Jairo (no resolver por cuenta propia)
 - NC-P001-2 (revisión con los logos) y NC-P001-4 (nombre de `egm.toml` y de los logos); decididos a 26-nov-2026 todos los demás.
